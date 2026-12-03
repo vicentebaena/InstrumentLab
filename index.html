@@ -3,31 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>InstrumentLab · RC</title>
-  <link rel="stylesheet" href="app/styles.css?v=20261127-09">
-  <link rel="stylesheet" href="app/dg822-panel.css?v=20261127-09">
-  <link rel="stylesheet" href="app/ds1102e-panel.css?v=20261127-09">
-  <script defer src="assets/instruments/images.js?v=20261127-09"></script>
-  <script defer src="assets/instruments/ds1104z-plus.js?v=20261127-09"></script>
-  <link rel="stylesheet" href="app/ds1104z-plus-panel.css?v=20261127-09">
-  <script defer src="assets/instruments/probe-connector.js?v=20261127-09"></script>
-  <script defer src="assets/instruments/probe-body.js?v=20261127-09"></script>
-  <link rel="stylesheet" href="app/probe-panel.css?v=20261127-09">
-  <script defer src="app/circuits.js?v=20261127-09"></script>
-  <script defer src="app/translations.js?v=20261127-09"></script>
-  <script defer src="app/oscilloscope.js?v=20261127-09"></script>
-  <script defer src="app/instrument-window.js?v=20261127-09"></script>
-  <script defer src="app/instrument-controls.js?v=20261127-09"></script>
-  <script defer src="app/oscilloscope-controller.js?v=20261127-09"></script>
-  <script defer src="app/oscilloscope-panel.js?v=20261127-09"></script>
-  <script defer src="app/generator.js?v=20261127-09"></script>
-  <script defer src="app/generator-controller.js?v=20261127-09"></script>
-  <script defer src="app/generator-panel.js?v=20261127-09"></script>
-  <script defer src="app/dg822-panel.js?v=20261127-09"></script>
-  <script defer src="app/ds1102e-panel.js?v=20261127-09"></script>
-  <script defer src="app/ds1104z-plus-panel.js?v=20261127-09"></script>
-  <script defer src="app/probe-panel.js?v=20261127-09"></script>
-  <script defer src="app/main.js?v=20261127-09"></script>
+  <title>InstrumentLab</title>
+  <link rel="stylesheet" href="app/styles.css?v=20261203-13">
+  <link rel="stylesheet" href="app/dg822-panel.css?v=20261203-13">
+  <link rel="stylesheet" href="app/ds1102e-panel.css?v=20261203-13">
+  <script defer src="assets/instruments/images.js?v=20261203-13"></script>
+  <script defer src="assets/instruments/ds1104z-plus.js?v=20261203-13"></script>
+  <script defer src="assets/instruments/dp832.js?v=20261203-13"></script>
+  <link rel="stylesheet" href="app/ds1104z-plus-panel.css?v=20261203-13">
+  <script defer src="assets/instruments/probe-connector.js?v=20261203-13"></script>
+  <script defer src="assets/instruments/probe-body.js?v=20261203-13"></script>
+  <link rel="stylesheet" href="app/probe-panel.css?v=20261203-13">
+  <script defer src="app/circuits.js?v=20261203-13"></script>
+  <script defer src="app/signal-models.js?v=20261203-13"></script>
+  <script defer src="app/generator-output.js?v=20261203-13"></script>
+  <script defer src="app/breadboard.js?v=20261203-13"></script>
+  <script defer src="app/logic.js?v=20261203-13"></script>
+  <script defer src="app/logic-practice.js?v=20261203-13"></script>
+  <script defer src="app/translations.js?v=20261203-13"></script>
+  <script defer src="app/oscilloscope.js?v=20261203-13"></script>
+  <script defer src="app/instrument-window.js?v=20261203-13"></script>
+  <script defer src="app/instrument-controls.js?v=20261203-13"></script>
+  <script defer src="app/oscilloscope-controller.js?v=20261203-13"></script>
+  <script defer src="app/oscilloscope-panel.js?v=20261203-13"></script>
+  <script defer src="app/generator.js?v=20261203-13"></script>
+  <script defer src="app/generator-controller.js?v=20261203-13"></script>
+  <script defer src="app/generator-panel.js?v=20261203-13"></script>
+  <script defer src="app/dg822-panel.js?v=20261203-13"></script>
+  <script defer src="app/ds1102e-panel.js?v=20261203-13"></script>
+  <script defer src="app/ds1104z-plus-panel.js?v=20261203-13"></script>
+  <script defer src="app/probe-panel.js?v=20261203-13"></script>
+  <script defer src="app/chip-info.js?v=20261203-13"></script>
+  <script defer src="app/main.js?v=20261203-13"></script>
 </head>
 <body>
 <main class="workspace">
@@ -42,12 +49,12 @@
   <div class="bench-grid">
     <section class="panel schematic-panel" aria-labelledby="circuitTitle">
       <div class="section-heading"><div><p class="eyebrow" data-i18n="circuit"></p><h2 id="circuitTitle"></h2></div><button id="resetCircuit" type="button" class="reset-circuit" data-i18n="reset"></button></div>
-      <p class="description" data-i18n="description"></p>
+      <p class="description" id="practiceDescription"></p>
       <div class="scope-diagram-stage">
       <div class="scope-model-control"><select id="scopeModel" aria-labelledby="scopeModelLabel"><option value="ds1102e">Rigol DS1102E</option><option value="ds1104zplus">Rigol DS1104Z Plus</option></select></div>
       <div class="diagram-wrap" id="diagram"></div>
       </div>
-      <div class="connections"><span><i class="channel ch1">1</i><span data-i18n="inputChannel"></span></span><span><i class="channel ch2">2</i><span data-i18n="outputChannel"></span></span><span data-i18n="ground"></span></div>
+      <div class="connections"><span><i class="channel ch1">1</i><span id="practiceInputLabel"></span></span><span><i class="channel ch2">2</i><span id="practiceOutputLabel"></span></span><span data-i18n="ground"></span></div>
     </section>
     <aside class="sidebar">
       <section class="scope-display" id="scopeDisplay"></section>
@@ -55,9 +62,14 @@
         <p class="eyebrow" data-i18n="generator"></p><h2 id="generatorTitle" data-i18n="settings"></h2>
         <dl><div><dt data-i18n="usedChannel"></dt><dd>CH1</dd></div><div><dt data-i18n="outputState"></dt><dd id="generatorOutputState"></dd></div><div><dt data-i18n="waveform"></dt><dd id="generatorWaveform"></dd></div><div><dt data-i18n="frequency"></dt><dd id="generatorFrequency">1 kHz</dd></div><div><dt data-i18n="amplitude"></dt><dd id="generatorAmplitude">2 Vpp</dd></div><div><dt data-i18n="offset"></dt><dd id="generatorOffset">0 V</dd></div></dl>
       </section>
+      <section class="panel generator" id="powerSupplySummary" aria-labelledby="powerSupplyTitle" hidden>
+        <p class="eyebrow" data-i18n="dcSupply"></p><h2 id="powerSupplyTitle">Rigol DP832</h2>
+        <dl><div><dt>CH1</dt><dd id="powerSupplyCH1"></dd></div><div><dt>CH2</dt><dd id="powerSupplyCH2"></dd></div><div><dt>CH3</dt><dd id="powerSupplyCH3"></dd></div></dl>
+        <p class="subtle" data-i18n="powerSupplyConnection"></p>
+      </section>
     </aside>
   </div>
-  <section class="panel facts" aria-label="RC"><div><span data-i18n="timeConstant"></span><strong id="tau"></strong><small>τ = RC</small></div><div><span data-i18n="cutoff"></span><strong id="cutoff"></strong><small>f꜀ = 1 / (2πRC)</small></div><p id="rcObservation"></p></section>
+  <section class="panel facts" id="practiceFacts"><div><span id="factLabel1"></span><strong id="tau"></strong><small id="factNote1">τ = RC</small></div><div><span id="factLabel2"></span><strong id="cutoff"></strong><small id="factNote2">f꜀ = 1 / (2πRC)</small></div><p id="rcObservation"></p></section>
   <footer><span>InstrumentLab · Vicente Baena</span><p data-i18n="footer"></p><a class="license-link" href="LICENSE.md" data-i18n="license"></a></footer>
 </main>
 <dialog id="componentDialog" aria-labelledby="componentTitle">
@@ -189,7 +201,12 @@
             <div class="ds1102e-menu-row"><dt class="ds1102e-measure-choice">Clear</dt></div>
             <div class="ds1102e-menu-row"><dt>Display All</dt><dd id="ds1102eMeasureAllValue" class="ds1102e-measure-choice">OFF</dd></div>
           </dl>
-        </aside>
+          <section class="panel generator" id="powerSupplySummary" aria-labelledby="powerSupplyTitle" hidden>
+        <p class="eyebrow" data-i18n="dcSupply"></p><h2 id="powerSupplyTitle">Rigol DP832</h2>
+        <dl><div><dt>CH1</dt><dd id="powerSupplyCH1"></dd></div><div><dt>CH2</dt><dd id="powerSupplyCH2"></dd></div><div><dt>CH3</dt><dd id="powerSupplyCH3"></dd></div></dl>
+        <p class="subtle" data-i18n="powerSupplyConnection"></p>
+      </section>
+    </aside>
         <aside id="ds1102eCursorsMenu" class="ds1102e-channel-menu ds1102e-cursors-menu" lang="en" hidden aria-labelledby="ds1102eCursorsTitle">
           <h3 id="ds1102eCursorsTitle">Cursors</h3>
           <dl>
@@ -199,7 +216,12 @@
             <div class="ds1102e-menu-row"><dt id="ds1102eCursorALabel" class="ds1102e-cursor-reading">CurA ----</dt><dd id="ds1102eCursorARotate" class="ds1102e-cursor-rotate">↶</dd></div>
             <div class="ds1102e-menu-row"><dt id="ds1102eCursorBLabel" class="ds1102e-cursor-reading">CurB ----</dt><dd id="ds1102eCursorBRotate" class="ds1102e-cursor-rotate">↶</dd></div>
           </dl>
-        </aside>
+          <section class="panel generator" id="powerSupplySummary" aria-labelledby="powerSupplyTitle" hidden>
+        <p class="eyebrow" data-i18n="dcSupply"></p><h2 id="powerSupplyTitle">Rigol DP832</h2>
+        <dl><div><dt>CH1</dt><dd id="powerSupplyCH1"></dd></div><div><dt>CH2</dt><dd id="powerSupplyCH2"></dd></div><div><dt>CH3</dt><dd id="powerSupplyCH3"></dd></div></dl>
+        <p class="subtle" data-i18n="powerSupplyConnection"></p>
+      </section>
+    </aside>
         <aside id="ds1102eChannelMenu" class="ds1102e-channel-menu" hidden aria-labelledby="ds1102eMenuTitle">
           <h3 id="ds1102eMenuTitle"></h3>
           <dl>
@@ -207,7 +229,12 @@
             <div class="ds1102e-menu-row"><dt data-i18n="scopeBand"></dt><dd data-i18n="scopeBandOff"></dd></div>
             <div class="ds1102e-menu-row"><dt data-i18n="scopeProbe"></dt><dd id="ds1102eProbeValue">1X</dd></div>
           </dl>
-        </aside>
+          <section class="panel generator" id="powerSupplySummary" aria-labelledby="powerSupplyTitle" hidden>
+        <p class="eyebrow" data-i18n="dcSupply"></p><h2 id="powerSupplyTitle">Rigol DP832</h2>
+        <dl><div><dt>CH1</dt><dd id="powerSupplyCH1"></dd></div><div><dt>CH2</dt><dd id="powerSupplyCH2"></dd></div><div><dt>CH3</dt><dd id="powerSupplyCH3"></dd></div></dl>
+        <p class="subtle" data-i18n="powerSupplyConnection"></p>
+      </section>
+    </aside>
         <aside id="ds1102eTriggerMenu" class="ds1102e-channel-menu ds1102e-trigger-menu" lang="en" hidden aria-labelledby="ds1102eTriggerTitle">
           <h3 id="ds1102eTriggerTitle">Trigger</h3>
           <dl>
@@ -217,7 +244,12 @@
             <div class="ds1102e-menu-row"><dt>Sweep</dt><dd>Auto</dd></div>
             <div class="ds1102e-menu-row"><dt>Set Up</dt></div>
           </dl>
-        </aside>
+          <section class="panel generator" id="powerSupplySummary" aria-labelledby="powerSupplyTitle" hidden>
+        <p class="eyebrow" data-i18n="dcSupply"></p><h2 id="powerSupplyTitle">Rigol DP832</h2>
+        <dl><div><dt>CH1</dt><dd id="powerSupplyCH1"></dd></div><div><dt>CH2</dt><dd id="powerSupplyCH2"></dd></div><div><dt>CH3</dt><dd id="powerSupplyCH3"></dd></div></dl>
+        <p class="subtle" data-i18n="powerSupplyConnection"></p>
+      </section>
+    </aside>
         <div id="ds1102eTriggerSlopeSubmenu" class="ds1102e-submenu" role="group" lang="en" hidden>
           <div class="ds1102e-submenu-heading" aria-hidden="true">↶</div>
           <div id="ds1102eTriggerRising" class="ds1102e-submenu-option ds1102e-slope-option"><svg class="ds1102e-slope-option-icon" viewBox="0 0 40 28" aria-hidden="true"><path d="M4 24h14V5h17M12 11l6-6 6 6"/></svg><span>Rising</span></div>
@@ -309,6 +341,10 @@
     <svg id="ds1104zplusSelectionIndicator" class="ds1104zplus-selection-indicator" data-active="false" viewBox="0 0 32 32" aria-hidden="true"><path d="M24 10a10 10 0 1 0 1 11M19 5l6 5-7 3"/></svg>
     <section id="ds1104zplusScreen" class="ds1104zplus-screen"></section>
   </div></div>
+</dialog>
+<dialog id="chipInfoDialog" aria-labelledby="chipInfoTitle">
+  <header class="chip-info-header"><div><p class="eyebrow" id="chipInfoEyebrow"></p><h2 id="chipInfoTitle"></h2></div><button id="chipInfoClose" type="button"></button></header>
+  <div id="chipInfoContent" class="chip-info-content"></div>
 </dialog>
 </body>
 </html>

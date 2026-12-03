@@ -9,7 +9,7 @@ const element = id => {
   return elements.get(id);
 };
 const context = vm.createContext({ window: { InstrumentLabImages: { generator: '', scope: '', ds1104zplusPhoto: 'data:image/png;base64,photo-with-traces' } }, document: { getElementById: element, documentElement: {}, querySelectorAll: () => [] }, localStorage: { getItem: () => 'es', setItem() {} }, Option: function() {} });
-for (const file of ['circuits.js', 'oscilloscope.js', 'oscilloscope-controller.js', 'translations.js', 'generator.js', 'generator-controller.js', 'dg822-panel.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
+for (const file of ['circuits.js','signal-models.js','generator-output.js', 'breadboard.js', 'logic.js', 'logic-practice.js', 'oscilloscope.js', 'oscilloscope-controller.js', 'translations.js', 'generator.js', 'generator-controller.js', 'dg822-panel.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
 const app = context.window.InstrumentLab;
 const expected = app.createPracticeState('rc');
 assert.equal(expected.generator.frequency, 1000);
@@ -37,6 +37,8 @@ changed.oscilloscopePlus.channels[3].visible = true;
 changed.oscilloscopePlus.channels[4].positionDivisions = 2;
 assert.deepEqual(app.createPracticeState('rc'), expected);
 let generatorPanel, scopePanel, plusScopePanel, physicalProbes, menuResets = 0, plusScreenRenders = 0;
+let openedChip=null;
+app.createChipInfoPanel = () => ({render(){},open(id){openedChip=id;}});
 app.createProbePanel = options => { physicalProbes = options; return { render() {}, open() {} }; };
 app.DG822Panel.create = options => { generatorPanel = options.controller; return { render() {}, reset() { menuResets++; } }; };
 app.DS1102EPanel = { create(options) { scopePanel = options.controller; return { render() {}, renderScreen() {} }; } };
@@ -147,3 +149,43 @@ assert.equal(plusScopePanel.getAcquisition().locked, true);
 assert.equal(frames.size, 1, 'locked acquisition still animates internal noise');
 plusScopePanel.actions.runStop();
 assert.equal(frames.size, 0, 'STOP freezes noise and cancels animation');
+
+// The real logic practice replaces RC content, chooses Plus and survives language/reset.
+element('circuit').listeners.change({target:{value:'logicDelay'}});
+assert.equal(element('scopeModel').value,'ds1104zplus');
+assert.equal(generatorPanel.getSettings().frequency,100000);
+assert.equal(plusScopePanel.getSettings().timePerDivision,100e-9);
+assert.ok(element('diagram').innerHTML.includes('CD4001BE'));
+assert.ok(!/data-parameter=|condensador|capacitor/.test(element('diagram').innerHTML));
+assert.equal(element('practiceOutputLabel').textContent,'CH2 · Output S');
+assert.equal(element('tau').textContent,'250 ns');
+const logicGenerator=JSON.stringify(generatorPanel.getSettings());
+element('language').listeners.change({target:{value:'es'}});
+assert.equal(JSON.stringify(generatorPanel.getSettings()),logicGenerator);
+assert.equal(element('practiceOutputLabel').textContent,'CH2 · Salida S');
+generatorPanel.actions.channel(1);
+generatorPanel.actions.parameter('frequency',50,'kHz');
+assert.equal(plusScopePanel.getSettings().timePerDivision,100e-9);
+element('resetCircuit').listeners.click();
+assert.equal(generatorPanel.getSettings().frequency,100000);
+assert.equal(plusScopePanel.getSettings().timePerDivision,100e-9);
+element('circuit').listeners.change({target:{value:'rc'}});
+assert.equal(element('scopeModel').value,'ds1102e');
+assert.equal(generatorPanel.getSettings().frequency,1000);
+assert.equal(element('practiceOutputLabel').textContent,'CH2 · Tensión del condensador');
+assert.ok(element('diagram').innerHTML.includes('data-parameter="resistance"'));
+console.log('Real practice selector: independent RC/logic content, generator/scales, language and reset passed.');
+
+// Opening the chip reference by mouse/keyboard never resets the experiment.
+element('circuit').listeners.change({target:{value:'logicDelay'}});
+const generatorBeforeChip=JSON.stringify(generatorPanel.getSettings());
+const scopeBeforeChip=JSON.stringify(plusScopePanel.getSettings());
+const chipTarget={closest:selector=>selector==='[data-chip]'?{dataset:{chip:'cd4001be'}}:null};
+element('diagram').listeners.click({target:chipTarget});assert.equal(openedChip,'cd4001be');
+for(const key of ['Enter',' ']){
+ openedChip=null;let prevented=false;
+ element('diagram').listeners.keydown({target:chipTarget,key,preventDefault(){prevented=true;}});
+ assert.equal(openedChip,'cd4001be');assert.equal(prevented,true);
+}
+assert.equal(JSON.stringify(generatorPanel.getSettings()),generatorBeforeChip);
+assert.equal(JSON.stringify(plusScopePanel.getSettings()),scopeBeforeChip);

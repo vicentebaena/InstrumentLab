@@ -4,6 +4,7 @@
   const defaults = { timePerDivision: 200e-6, voltsPerDivision: 0.5 };
   window.InstrumentLab.oscilloscope = {
     defaults,
+    bandwidthResponse: (...args) => window.InstrumentLab.signalModels.bandwidthResponse(...args),
     horizontalPositionLimit: 5,
     freeRunDivisionsPerSecond: 16,
     submenus: {
@@ -54,7 +55,8 @@
     },
     createState(overrides = {}, channelCount = 2) {
       const state = {
-        noiseRms: 0, noiseSeed: 0,
+        noiseRms: 0, noiseSeed: 0, bandwidthHz: 0,
+        timingJitter: {triggerRms:0, delayRms:0},
         trigger: { source: 1, level: 0, slope: 'rising', showLevel: false },
         oneKey: { kind: 'voltage', page: 0, measurements: [] },
         measurements: [],
@@ -65,7 +67,7 @@
       for (let channel = 3; channel <= channelCount; channel++) {
         state.channels[channel] = { ...state.channels[1], visible: false };
       }
-      return { ...state, ...overrides, oneKey: { kind: overrides.oneKey?.kind ?? 'voltage', page: overrides.oneKey?.page ?? 0, measurements: (overrides.oneKey?.measurements ?? []).map(item => ({ ...item })) }, measurements: (overrides.measurements ?? []).map(item => ({ ...item })), measure: { ...state.measure, ...overrides.measure }, cursors: { ...state.cursors, ...overrides.cursors }, trigger: { ...state.trigger, ...overrides.trigger }, channels: Object.fromEntries(Object.entries(state.channels).map(([channel, defaults]) =>
+      return { ...state, ...overrides, timingJitter: {...state.timingJitter, ...overrides.timingJitter}, oneKey: { kind: overrides.oneKey?.kind ?? 'voltage', page: overrides.oneKey?.page ?? 0, measurements: (overrides.oneKey?.measurements ?? []).map(item => ({ ...item })) }, measurements: (overrides.measurements ?? []).map(item => ({ ...item })), measure: { ...state.measure, ...overrides.measure }, cursors: { ...state.cursors, ...overrides.cursors }, trigger: { ...state.trigger, ...overrides.trigger }, channels: Object.fromEntries(Object.entries(state.channels).map(([channel, defaults]) =>
         [channel, { ...defaults, ...overrides.channels?.[channel] }])) };
     },
     hideTriggerLevel(state) {
@@ -83,6 +85,7 @@
     },
     createSignals(circuit, parameters, generator, settings, probes = {}) {
       const period = 1 / generator.frequency;
+      const frontEnd = window.InstrumentLab.signalModels.bandwidthResponse(circuit,parameters,generator,settings.bandwidthHz);
       let mean = { input: 0, output: 0 };
       if ([1, 2].some(channel => settings.channels[channel].coupling === 'AC')) {
         if (circuit.mean) mean = circuit.mean(parameters, generator);
@@ -106,24 +109,31 @@
         return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;
       };
       const instrumentSalt = Math.imul(Object.keys(settings.channels).length, 0x165667b1);
+      const gaussian = address => Math.sqrt(-2 * Math.log(Math.max(1 / 4294967296, uniform(address))))
+        * Math.cos(2 * Math.PI * uniform(address ^ 0x68bc21eb));
+      // Provisional bounded per-acquisition timing variation, independent of voltage noise.
+      const jitter = (rms, salt) => Math.max(0, rms || 0) * Math.max(-3, Math.min(3,
+        gaussian(Math.imul(settings.noiseSeed ?? 0, 0x85ebca6b) ^ instrumentSalt ^ salt)));
+      const triggerJitter = jitter(settings.timingJitter?.triggerRms, 0x32a7341d);
+      const delayJitter = jitter(settings.timingJitter?.delayRms, 0x734ab251);
+      const timeOffset = channel => channel === 2 ? delayJitter : 0;
       const noise = (time, channel) => {
         if (!(settings.noiseRms > 0)) return 0;
         const index = Math.floor(time * 1e9);
         const address = (index | 0) ^ Math.imul(Math.floor(index / 4294967296), 0x27d4eb2d)
           ^ Math.imul(channel, 0x9e3779b1) ^ instrumentSalt
           ^ Math.imul(settings.noiseSeed ?? 0, 0x85ebca6b);
-        const gaussian = Math.sqrt(-2 * Math.log(Math.max(1 / 4294967296, uniform(address))))
-          * Math.cos(2 * Math.PI * uniform(address ^ 0x68bc21eb));
-        return settings.noiseRms * gaussian * (settings.channels[channel].probe ?? 1)
+        return settings.noiseRms * gaussian(address) * (settings.channels[channel].probe ?? 1)
           * (settings.channels[channel].inverted ? -1 : 1);
       };
-      const idealSample = (time, channel) => channel > 2 ? 0 : transform(circuit.sample(time, parameters, generator)[key(channel)], channel);
+      const idealSample = (time, channel) => channel > 2 || settings.channels[channel].coupling === 'GND' ? 0
+        : transform(frontEnd ? frontEnd.sample(time-timeOffset(channel),channel) : circuit.sample(time-timeOffset(channel),parameters,generator)[key(channel)],channel);
       return {
-        transform, toRaw, noise, idealSample,
+        transform, toRaw, noise, idealSample, timeOffset, triggerJitter,
         sample: (time, channel) => idealSample(time, channel) + noise(time, channel),
         range(channel) {
           if (channel > 2 || settings.channels[channel].coupling === 'GND') return [0, 0];
-          let bounds = circuit.range?.(parameters, generator)?.[key(channel)];
+          let bounds = frontEnd ? frontEnd.range(channel) : circuit.range?.(parameters, generator)?.[key(channel)];
           if (!bounds) {
             bounds = [Infinity, -Infinity];
             for (let i = 0; i < 2048; i++) {
@@ -145,26 +155,13 @@
       const range = signals.range(source), amplitude = range[1] - range[0];
       const tolerance = Math.max(Math.abs(range[0]), Math.abs(range[1]), amplitude) * 1e-12;
       if (!(amplitude > 0) || level < range[0] - tolerance || level > range[1] + tolerance) return { locked: false, time: 0, range };
-      if (circuit.triggerCrossing) {
+      if (circuit.triggerCrossing && !(settings.bandwidthHz > 0)) {
         const time = circuit.triggerCrossing(parameters, generator, source, signals.toRaw(level, source), settings.channels[source].inverted ? (slope === 'rising' ? 'falling' : 'rising') : slope);
-        return { locked: Number.isFinite(time), time: Number.isFinite(time) ? time : 0, range };
+        return { locked: Number.isFinite(time), time: Number.isFinite(time) ? time + signals.timeOffset(source) + signals.triggerJitter : 0, range };
       }
-      const period = 1 / generator.frequency;
-      const polarity = slope === 'falling' ? -1 : 1;
-      let previousTime = -period / 4, previous = (signals.idealSample(previousTime, source) - level) * polarity;
-      for (let i = 1; i <= 2048; i++) {
-        const time = -period / 4 + i * period / 2048, value = (signals.idealSample(time, source) - level) * polarity;
-        if (previous < 0 && value >= 0) {
-          let low = previousTime, high = time;
-          for (let j = 0; j < 40; j++) {
-            const middle = (low + high) / 2;
-            if ((signals.idealSample(middle, source) - level) * polarity < 0) low = middle; else high = middle;
-          }
-          return { locked: true, time: (low + high) / 2, range };
-        }
-        previous = value; previousTime = time;
-      }
-      return { locked: false, time: 0, range };
+      const time = window.InstrumentLab.signalModels.findCrossing(1/generator.frequency,
+        time=>signals.idealSample(time,source),level,slope);
+      return {locked:Number.isFinite(time),time:Number.isFinite(time)?time+signals.triggerJitter:0,range};
     },
     stepVerticalPosition(state, direction) {
       const channel = state.selectedChannel;
@@ -552,13 +549,19 @@
       const times = new Set(Array.from({ length: 1201 }, (_, i) => start + duration * i / 1200));
       // Include each side of every square-wave edge, and resolve fast RC responses.
       const half = period / 2;
-      const tau = circuit.characteristics(parameters).tau;
+      const tau = circuit.characteristics(parameters).tau ?? 0;
       for (let k = Math.floor(start / half); !dense && activeSignals && generator.output1Enabled !== false && generator.waveform === 'square' && k <= Math.ceil((start + duration) / half); k++) {
         const edge = k * half;
         for (const dt of [-period * 1e-10, 0, period * 1e-10, ...[0.02, 0.1, 0.25, 0.5, 1, 2, 4, 8].map(v => v * tau)]) {
           const time = edge + dt;
           if (time >= start && time <= start + duration) times.add(time);
         }
+      }
+      // Circuit-owned corner hints preserve finite logic edges when zoomed out.
+      if (!dense && activeSignals) for (const time of circuit.sampleTimes?.(start, duration, parameters, generator) ?? []) {
+        if (time >= start && time <= start + duration) times.add(time);
+        const shifted = time + signals.timeOffset(2);
+        if (shifted >= start && shifted <= start + duration) times.add(shifted);
       }
       const samples = [...times].sort((a, b) => a - b);
       const x = time => left + (time - start) / duration * width;
@@ -569,8 +572,8 @@
       const levelMarkerY = Math.max(top, Math.min(top + height, levelY));
       const trace = channel => samples.map((time, i) => `${i ? 'L' : 'M'}${x(time).toFixed(3)},${(zeroY(channel) - signals.sample(time, channel) / scale(channel) * height / 8).toFixed(3)}`).join(' ');
       // At unresolved frequencies show the actual range, not a false aliased trace.
-      function band(peak, color, channel) {
-        const bounds = [y(generator.offset + peak, channel), y(generator.offset - peak, channel)].sort((a, b) => a - b);
+      function band(color, channel) {
+        const bounds = signals.range(channel).map(value => zeroY(channel) - value / scale(channel) * height / 8).sort((a, b) => a - b);
         const upper = Math.max(top, Math.min(top + height, bounds[0]));
         const lower = Math.max(top, Math.min(top + height, bounds[1]));
         if (bounds[0] > top + height || bounds[1] < top) return '';
@@ -582,9 +585,7 @@
         // Internal scope noise remains even at GND, with no input, or on CH3/4.
         if (channel > 2 || settings.channels[channel].coupling === 'GND') return `<path d="${settings.noiseRms > 0 ? trace(channel) : `M${left} ${zeroY(channel)}H${left + width}`}" stroke="${color}" data-trace-channel="${channel}"/>`;
         if (!dense) return `<path d="${trace(channel)}" stroke="${color}" data-trace-channel="${channel}"/>`;
-        const peak = generator.amplitudeVpp / 2 * (channel === 1 ? 1 : generator.waveform === 'sine'
-          ? 1 / Math.hypot(1, 2 * Math.PI * generator.frequency * tau) : Math.tanh(period / (4 * tau)));
-        return band(peak, color, channel);
+        return band(color, channel);
       };
       const traces = channelNumbers.map(channelTrace).join('');
       const channelScale = (channel, position) => {

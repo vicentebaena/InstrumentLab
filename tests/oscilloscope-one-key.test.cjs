@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const context=vm.createContext({window:{}});
-for(const file of ['circuits.js','oscilloscope.js','oscilloscope-controller.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../app',file),'utf8'),context);
+for(const file of ['circuits.js','signal-models.js','generator-output.js','oscilloscope.js','oscilloscope-controller.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../app',file),'utf8'),context);
 const app=context.window.InstrumentLab,scope=app.oscilloscope,circuit=app.circuits.rc;
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const generator={...app.generatorDefaults,waveform:'square',frequency:1000,offset:1,amplitudeVpp:2};

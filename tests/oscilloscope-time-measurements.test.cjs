@@ -1,10 +1,12 @@
 'use strict';
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');const c={window:{}};
-for(const f of ['circuits.js','oscilloscope.js','translations.js'])vm.runInNewContext(fs.readFileSync('app/'+f,'utf8'),c);
+for(const f of ['circuits.js','signal-models.js','generator-output.js','oscilloscope.js','translations.js'])vm.runInNewContext(fs.readFileSync('app/'+f,'utf8'),c);
 const app=c.window.InstrumentLab,scope=app.oscilloscope,circuit=app.circuits.rc;
 // Use a centred, zero-offset signal for the analytical measurement fixtures.
 const createMeasurementPractice=()=>{
  const practice=app.createPracticeState('rc');
+ practice.generator.modelId='ideal';
+ practice.oscilloscope.bandwidthHz=0;
  practice.oscilloscope.noiseRms=0; // Analytical fixtures exclude instrument noise.
  practice.generator.offset=0;
  practice.generator.amplitudeVpp=2;

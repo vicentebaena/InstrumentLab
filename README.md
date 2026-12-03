@@ -9,6 +9,7 @@ The application supports English and Spanish. It starts in Spanish and remembers
 ## What you can do
 
 - Explore an RC low-pass filter and change its resistance and capacitance.
+- Measure propagation delay through a fixed CD4001BE breadboard circuit, using the DS1104Z Plus, a 100 kHz input and a fixed 5 V supply. The model includes finite signal transitions and nominal gate delays.
 - Configure either Rigol DG822 channel using the LCD channel selector: independent sine or square wave, frequency, amplitude, DC offset and output enable. Both channel tabs show the waveform and fixed HighZ load.
 - Choose the oscilloscope model beside the circuit diagram. The DS1104Z Plus provides a 12 × 8 screen, four channel keys, a channel menu and per-channel coupling/voltage-scale readings. CH1/CH2 show the RC signals; unconnected CH3/CH4 show zero-voltage lines when enabled. Its Coupling (DC/AC/GND) and Probe (0.01X–1000X) submenus use the blue keys and multifunction knob; Invert toggles channel polarity, and the vertical scale knob provides 1–2–5 steps from 1 mV/div to 10 V/div. The horizontal scale knob covers 5 ns/div–50 s/div in 1–2–5 steps, with a live reading above the grid. Vertical and horizontal position knobs move the selected channel and the common time axis; an orange trigger arrow marks temporal zero above the grid. The trigger menu supports CH1–CH4 sources, rising/falling/either edge and level adjustment; its right-hand level arrow stays visible while the level line disappears after three seconds. Manual cursors show both X/Y pairs and seven coordinate readings, with A/B/AB movement and four-channel source selection. The permanent left MENU alternates three full groups of vertical one-key entries and four groups of horizontal measurements in groups of six, with lateral group dots and live readings below the grid. Trigger type, sweep and settings remain display-only. Other submenus and physical controls are not implemented.
 - Practise with a Rigol DS1102E oscilloscope: channel visibility, scales, position, coupling, probe compensation, trigger, RUN/STOP, X/Y cursors and automatic measurements.
@@ -47,7 +48,7 @@ The application is static HTML, CSS and JavaScript. It has no build step or pack
 
 ## Simulation scope
 
-InstrumentLab implements selected instrument functions for teaching, rather than complete hardware emulation. The RC model represents an ideal periodic steady state. Hardware effects such as probe loading, noise and acquisition bandwidth are not modelled.
+InstrumentLab implements selected instrument functions for teaching, rather than complete hardware emulation. The RC component model represents an ideal periodic steady state driven by the configured generator output. The DG822 uses a shared, model-specific low-pass approximation based on its published square-wave rise/fall reference. The CD4001BE practice uses typical datasheet timing with explicit waveform and load assumptions. Instrument noise and a shared 100 MHz oscilloscope response are simulated; physical probe loading and finite acquisition memory are not modelled.
 
 Automatic measurements use the visible acquisition interval and show `*****` when a result cannot be obtained, including hidden or vertically clipped signals. **RUN/STOP** retains the captured waveforms while allowing display adjustments. The main-page display shares the instrument's signals and scales, with menus and cursor overlays reserved for the instrument window.
 
@@ -57,6 +58,7 @@ Circuit definitions, instrument behaviour and model-specific panels are separate
 
 - [Adding an oscilloscope model](docs/oscilloscope-models.md)
 - [Adding a function generator model](docs/generator-models.md)
+- [Reusable breadboards and the logic delay model](docs/breadboard-practices.md)
 
 Tests require Node.js. From the repository root, run:
 

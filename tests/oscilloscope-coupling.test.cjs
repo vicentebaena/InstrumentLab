@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const context = vm.createContext({ window: {} });
-for (const file of ['circuits.js', 'oscilloscope.js', 'translations.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
+for (const file of ['circuits.js','signal-models.js','generator-output.js', 'oscilloscope.js', 'translations.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
 const app = context.window.InstrumentLab, scope = app.oscilloscope, initial = scope.createState();
 assert.equal(scope.openSubmenu(initial, 'coupling'), initial);
 let state = scope.openSubmenu(scope.pressChannel(initial, 1), 'coupling');

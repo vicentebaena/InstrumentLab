@@ -1,6 +1,8 @@
 'use strict';
 // Shared function-generator settings, units and waveform-dependent AC RMS conversion.
 window.InstrumentLab.generator = {
+  models: window.InstrumentLab.generatorModels,
+  output: (...args) => window.InstrumentLab.generatorOutput(...args),
   parameters: {
     frequency: { property: 'frequency', unitProperty: 'frequencyUnit', defaultUnit: 'kHz', units: { MHz: 1e6, kHz: 1e3, Hz: 1, mHz: 1e-3, uHz: 1e-6 } },
     amplitude: { property: 'amplitudeVpp', unitProperty: 'amplitudeUnit', defaultUnit: 'Vpp', units: { Vpp: 1, mVpp: 1e-3, Vrms: 2, mVrms: 2e-3 } },

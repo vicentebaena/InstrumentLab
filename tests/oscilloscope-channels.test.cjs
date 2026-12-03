@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({ window: {} });
-for (const file of ['circuits.js', 'translations.js', 'oscilloscope.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
+for (const file of ['circuits.js','signal-models.js','generator-output.js', 'translations.js', 'oscilloscope.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
 const app = context.window.InstrumentLab;
 const scope = app.oscilloscope;
 const original = scope.createState();

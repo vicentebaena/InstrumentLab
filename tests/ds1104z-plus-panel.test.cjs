@@ -18,13 +18,13 @@ const element = id => {
 let opens = 0;
 let triggerTimer = null, triggerDelay = null;
 const context = vm.createContext({ window: { InstrumentLabImages: { ds1104zplus: 'data:image/svg+xml,test' }, setTimeout(callback, delay) { triggerTimer = callback; triggerDelay = delay; return 1; }, clearTimeout() { triggerTimer = null; } }, document: { getElementById: element } });
-for (const name of ['circuits.js','oscilloscope.js','oscilloscope-controller.js','translations.js','instrument-controls.js','ds1104z-plus-panel.js']) {
+for (const name of ['circuits.js','signal-models.js','generator-output.js','oscilloscope.js','oscilloscope-controller.js','translations.js','instrument-controls.js','ds1104z-plus-panel.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', name), 'utf8'), context);
 }
 const app = context.window.InstrumentLab;
 app.createInstrumentWindow = () => ({ open() { opens++; } });
 // Keep exact geometry/analytical fixtures noiseless; noise has dedicated coverage.
-const idealPractice = () => { const state = app.createPracticeState('rc'); state.oscilloscopePlus.noiseRms = 0; return state; };
+const idealPractice = () => { const state = app.createPracticeState('rc'); state.oscilloscopePlus.bandwidthHz = 0; state.oscilloscopePlus.noiseRms = 0; return state; };
 let practice = idealPractice();
 let panel;
 const controller = app.createOscilloscopeController({

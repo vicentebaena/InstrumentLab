@@ -13,7 +13,7 @@ class Element {
   fire(type, extra = {}) { for (const callback of this.events[type] || []) callback({ button: 0, pointerId: 1, preventDefault() {}, ...extra }); }
 }
 const context = vm.createContext({ window: {} });
-for (const file of ['circuits.js', 'oscilloscope.js', 'translations.js', 'instrument-controls.js', 'oscilloscope-controller.js', 'oscilloscope-panel.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
+for (const file of ['circuits.js','signal-models.js','generator-output.js', 'oscilloscope.js', 'translations.js', 'instrument-controls.js', 'oscilloscope-controller.js', 'oscilloscope-panel.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
 const app = context.window.InstrumentLab;
 let settings = app.oscilloscope.createState(), language = 'en', autoCalls = 0;
 const panels = [];

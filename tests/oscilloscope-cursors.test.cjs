@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const context=vm.createContext({window:{}});
-for(const f of ['circuits.js','oscilloscope.js','translations.js'])vm.runInContext(fs.readFileSync('app/'+f,'utf8'),context);
+for(const f of ['circuits.js','signal-models.js','generator-output.js','oscilloscope.js','translations.js'])vm.runInContext(fs.readFileSync('app/'+f,'utf8'),context);
 const app=context.window.InstrumentLab,scope=app.oscilloscope;
 let state=scope.createState();
 const draw=()=>scope.render(app.circuits.rc,app.circuits.rc.defaults,app.generatorDefaults,k=>app.translations.en[k],String,'test',12,state,{cellWidth:40,footerScales:true});

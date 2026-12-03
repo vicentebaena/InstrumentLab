@@ -35,6 +35,7 @@
     getProbes: () => state.probes, t,
     onToggle: channel => { state.probes[channel] = state.probes[channel] === 10 ? 1 : 10; render(); }
   });
+  const chipInfoPanel = window.InstrumentLab.createChipInfoPanel({t,format:number});
   let animationFrame = null, animationTime = null;
   function renderScopes() {
     selectedScope().panel.renderScreen($('scopeDisplay'), { idPrefix: 'mainScope', showMenus: false, showCursors: false });
@@ -69,18 +70,35 @@
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     $('generatorWaveform').textContent = t(state.generator.waveform);
     $('generatorOutputState').textContent = t(state.generator.output1Enabled ? 'outputOn' : 'outputOff');
-    $('rcObservation').textContent = t(state.generator.waveform === 'sine' ? 'observeSine' : 'observe');
     dg822Panel.render();
     probePanel.render();
+    chipInfoPanel.render();
     const circuit = circuits[state.circuitId];
+    $('powerSupplySummary').hidden = !circuit.powerSupply;
+    if (circuit.powerSupply) {
+      $('powerSupplyTitle').textContent = circuit.powerSupply.model;
+      for (const [channel, settings] of Object.entries(circuit.powerSupply.channels)) {
+        $('powerSupplyCH' + channel).textContent = `${number(settings.voltage)} V · ${t(settings.enabled ? 'outputOn' : 'outputOff')}`;
+      }
+    }
     $('circuit').replaceChildren(...Object.entries(circuits).map(([id, item]) => new Option(t(item.titleKey), id, false, id === state.circuitId)));
     $('circuitTitle').textContent = t(circuit.titleKey);
-    $('diagram').innerHTML = circuit.diagram({ scopeModel: { ...selectedScope(), openLabel: t(selectedScope().labelKey) }, probes: state.probes, resistanceLabel: `${number(state.parameters.resistance / 1000)} kΩ`, capacitanceLabel: `${number(state.parameters.capacitance * 1e9)} nF` }, t);
+    $('practiceDescription').textContent = t(circuit.descriptionKey || 'description');
+    $('practiceInputLabel').textContent = t(circuit.inputLabelKey || 'inputChannel');
+    $('practiceOutputLabel').textContent = t(circuit.outputLabelKey || 'outputChannel');
+    $('rcObservation').textContent = t(circuit.observationKey || (state.generator.waveform === 'sine' ? 'observeSine' : 'observe'));
+    const componentLabels = Object.fromEntries(Object.entries(circuit.parameters).map(([name, definition]) =>
+      [`${name}Label`, `${number(state.parameters[name] / definition.scale)} ${definition.unit}`]));
+    $('diagram').innerHTML = circuit.diagram({ scopeModel: { ...selectedScope(), openLabel: t(selectedScope().labelKey) }, probes: state.probes, ...componentLabels }, t);
     renderScopes();
     syncAnimation();
-    const { tau, cutoff } = circuit.characteristics(state.parameters);
-    $('tau').textContent = tau < 0.001 ? `${number(tau * 1e6)} µs` : `${number(tau * 1000)} ms`;
-    $('cutoff').textContent = cutoff >= 1000 ? `${number(cutoff / 1000)} kHz` : `${number(cutoff)} Hz`;
+    const { tau, cutoff, delay, transition } = circuit.characteristics(state.parameters);
+    $('factLabel1').textContent = t(delay !== undefined ? 'logicDelayLabel' : 'timeConstant');
+    $('factLabel2').textContent = t(delay !== undefined ? 'logicTransitionLabel' : 'cutoff');
+    $('factNote1').textContent = delay !== undefined ? t('logicDelayNote') : 'τ = RC';
+    $('factNote2').textContent = delay !== undefined ? t('logicTransitionNote') : 'f꜀ = 1 / (2πRC)';
+    $('tau').textContent = delay !== undefined ? `${number(delay * 1e9)} ns` : tau < 0.001 ? `${number(tau * 1e6)} µs` : `${number(tau * 1000)} ms`;
+    $('cutoff').textContent = delay !== undefined ? `${number(transition * 1e9)} ns` : cutoff >= 1000 ? `${number(cutoff / 1000)} kHz` : `${number(cutoff)} Hz`;
   }
   function openEditor(parameter) {
     const definition = circuits[state.circuitId].parameters[parameter];
@@ -97,6 +115,8 @@
     input.select();
   }
   $('diagram').addEventListener('click', event => {
+    const chip = event.target.closest('[data-chip]');
+    if (chip) { chipInfoPanel.open(chip.dataset.chip); return; }
     const probe = event.target.closest('[data-probe]');
     if (probe) { probePanel.open(Number(probe.dataset.probe)); return; }
     if (event.target.closest('[data-instrument="dg822"]')) { dg822Panel.open(); return; }
@@ -105,6 +125,8 @@
     if (target) openEditor(target.dataset.parameter);
   });
   $('diagram').addEventListener('keydown', event => {
+    const chip = event.target.closest('[data-chip]');
+    if (chip && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); chipInfoPanel.open(chip.dataset.chip); return; }
     const probe = event.target.closest('[data-probe]');
     if (probe && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); probePanel.open(Number(probe.dataset.probe)); return; }
     if (event.target.closest('[data-instrument="dg822"]') && (event.key === 'Enter' || event.key === ' ')) {
@@ -140,7 +162,18 @@
     render();
   }
   $('resetCircuit').addEventListener('click', () => restorePractice());
-  $('circuit').addEventListener('change', event => restorePractice(event.target.value));
+  $('circuit').addEventListener('change', event => {
+    const circuit = circuits[event.target.value];
+    if (!circuit) return;
+    // A practice chooses an appropriate initial model; normal instrument edits never change scales.
+    const nextModel = circuit.preferredScope || 'ds1102e';
+    if (nextModel !== selectedScopeModel) {
+      const previousWindow = $(selectedScope().dialogId);
+      if (previousWindow.open) previousWindow.close();
+      selectedScopeModel = nextModel;
+    }
+    restorePractice(event.target.value);
+  });
   $('scopeModel').addEventListener('change', event => {
     if (!Object.hasOwn(scopeModels, event.target.value)) return;
     if (event.target.value !== selectedScopeModel) {

@@ -6,7 +6,7 @@ const context = vm.createContext({ window: {
   setTimeout(callback, delay) { const id = ++timerId; timers.set(id, { callback, time: clock + delay }); return id; },
   clearTimeout(id) { timers.delete(id); }
 } });
-for (const file of ['circuits.js', 'oscilloscope.js', 'oscilloscope-controller.js', 'translations.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
+for (const file of ['circuits.js','signal-models.js','generator-output.js', 'oscilloscope.js', 'oscilloscope-controller.js', 'translations.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
 const app = context.window.InstrumentLab, scope = app.oscilloscope, circuit = app.circuits.rc, parameters = circuit.defaults;
 const close = (a, b, eps = 1e-10) => assert.ok(Math.abs(a - b) <= eps, `${a} != ${b}`);
 const analyze = (settings, generator) => scope.analyzeTrigger(circuit, parameters, generator, settings);

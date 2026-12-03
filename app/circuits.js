@@ -1,5 +1,23 @@
 'use strict';
+(() => {
 // Circuit definitions own their parameters, fixed wiring and diagram renderer.
+let rcResponseKey,rcResponse;
+function rcSignals(parameters,generator) {
+  const app=window.InstrumentLab;
+  const key=JSON.stringify([parameters.resistance,parameters.capacitance,generator.frequency,generator.amplitudeVpp,generator.offset,generator.waveform,generator.output1Enabled,generator.modelId,app.generatorModels[generator.modelId || 'ideal']?.outputBandwidthHz]);
+  if(rcResponseKey===key)return rcResponse;
+  const input=app.generatorOutput(generator);
+  const tau=parameters.resistance*parameters.capacitance;
+  let output;
+  if(!(input.outputBandwidthHz>0))output=app.signalModels.firstOrderSource(generator,tau);
+  else {
+    const source={sample:time=>({input:input.sample(time),output:input.sample(time)}),range:()=>({input:input.range,output:input.range}),sampleTimes:(start,duration)=>input.sampleTimes(start,duration)};
+    const filtered=app.signalModels.bandwidthResponse(source,{},generator,1/(2*Math.PI*tau));
+    output={sample:time=>filtered.sample(time,1),range:filtered.range(1),mean:input.mean,
+      crossing:(level,slope)=>app.signalModels.findCrossing(1/generator.frequency,time=>filtered.sample(time,1),level,slope)};
+  }
+  rcResponseKey=key;rcResponse={input,output};return rcResponse;
+}
 window.InstrumentLab = {
   circuits: {
     rc: {
@@ -32,63 +50,24 @@ window.InstrumentLab = {
         const tau = resistance * capacitance;
         return { tau, cutoff: 1 / (2 * Math.PI * tau) };
       },
-      range({ resistance, capacitance }, generator) {
-        if (generator.output1Enabled === false) return { input: [0, 0], output: [0, 0] };
-        const amplitude = generator.amplitudeVpp / 2, tau = resistance * capacitance;
-        const peak = amplitude * (generator.waveform === 'sine'
-          ? 1 / Math.hypot(1, 2 * Math.PI * generator.frequency * tau)
-          : Math.tanh(1 / (4 * generator.frequency * tau)));
-        return { input: [generator.offset - amplitude, generator.offset + amplitude], output: [generator.offset - peak, generator.offset + peak] };
+      range(parameters,generator) {
+        const response=rcSignals(parameters,generator);
+        return {input:response.input.range,output:response.output.range};
       },
-      triggerCrossing({ resistance, capacitance }, generator, channel, rawLevel, slope = 'rising') {
-        if (generator.output1Enabled === false) return null;
-        const amplitude = generator.amplitudeVpp / 2, tau = resistance * capacitance;
-        const period = 1 / generator.frequency;
-        if (generator.waveform === 'sine') {
-          const lag = channel === 1 ? 0 : Math.atan(2 * Math.PI * generator.frequency * tau);
-          const peak = channel === 1 ? amplitude : amplitude / Math.hypot(1, 2 * Math.PI * generator.frequency * tau);
-          const normalized = (rawLevel - generator.offset) / peak;
-          if (normalized < -1 - 1e-12 || normalized > 1 + 1e-12 || peak === 0) return null;
-          const angle = Math.asin(Math.max(-1, Math.min(1, normalized)));
-          return ((slope === 'falling' ? Math.PI - angle : angle) + lag) * period / (2 * Math.PI);
-        }
-        if (channel === 1) return Math.abs(rawLevel - generator.offset) <= amplitude + amplitude * 1e-12 ? (slope === 'falling' ? period / 2 : 0) : null;
-        const peak = amplitude * Math.tanh(period / (4 * tau)), target = rawLevel - generator.offset;
-        if (target < -peak - amplitude * 1e-12 || target > peak + amplitude * 1e-12 || peak === 0) return null;
-        const effectiveTarget = slope === 'falling' ? -target : target;
-        const origin = slope === 'falling' ? period / 2 : 0;
-        if (effectiveTarget <= -peak) return origin;
-        if (effectiveTarget >= peak) return origin + period / 2;
-        return origin + Math.max(0, Math.min(period / 2, -tau * Math.log1p(-(effectiveTarget + peak) / (amplitude + peak))));
+      triggerCrossing(parameters,generator,channel,level,slope='rising') {
+        return rcSignals(parameters,generator)[channel===1?'input':'output'].crossing(level,slope);
+      },
+      sampleTimes(start,duration,parameters,generator) {
+        return rcSignals(parameters,generator).input.sampleTimes(start,duration);
       },
       mean(parameters, generator) {
         const mean = generator.output1Enabled === false ? 0 : generator.offset;
         return { input: mean, output: mean };
       },
-      // Exact periodic steady-state responses for sine and symmetrical square waves.
-      sample(time, { resistance, capacitance }, { frequency, amplitudeVpp, offset, waveform = 'square', output1Enabled = true }) {
-        if (!output1Enabled) return { input: 0, output: 0 };
-        const period = 1 / frequency;
-        const half = period / 2;
-        const phase = ((time % period) + period) % period;
-        const tau = resistance * capacitance;
-        const amplitude = amplitudeVpp / 2;
-        if (waveform === 'sine') {
-          const angle = 2 * Math.PI * phase / period;
-          const omegaTau = 2 * Math.PI * frequency * tau;
-          return {
-            input: offset + amplitude * Math.sin(angle),
-            output: offset + amplitude / Math.hypot(1, omegaTau) * Math.sin(angle - Math.atan(omegaTau))
-          };
-        }
-        const peak = amplitude * Math.tanh(half / (2 * tau));
-        const high = phase < half;
-        const elapsed = high ? phase : phase - half;
-        const change = (amplitude + peak) * -Math.expm1(-elapsed / tau);
-        return {
-          input: offset + (high ? amplitude : -amplitude),
-          output: offset + (high ? -peak + change : peak - change)
-        };
+      // The circuit is driven by the generator's actual filtered terminal voltage.
+      sample(time,parameters,generator) {
+        const response=rcSignals(parameters,generator);
+        return {input:response.input.sample(time),output:response.output.sample(time)};
       },
       diagram({ resistanceLabel, capacitanceLabel, probes = {}, scopeModel = null }, t) {
         scopeModel ||= { id: 'ds1102e', name: 'Rigol DS1102E', image: window.InstrumentLabImages.scope, openLabel: t('openRigolScope') };
@@ -105,18 +84,8 @@ window.InstrumentLab = {
             <path d="M325 177V160H562V116" stroke="#f4d35e"/>
             <path d="M655 177V160H587V116" stroke="#6ecbff"/>
           </g>
-          <g stroke-linejoin="round">
-            <g fill="#142b31" stroke-width="2.5">
-              <g class="probe-target" data-probe="1" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${t('openProbe').replace('{channel}', '1')}"><title>${t('physicalProbe').replace('{channel}', '1')} · X${probes[1] ?? 1}</title><rect x="311" y="169" width="28" height="34" fill="transparent" stroke="none"/><rect class="probe-tip" x="319" y="177" width="12" height="18" rx="3" stroke="#f4d35e"/><text x="307" y="192" text-anchor="end" fill="#f4d35e" stroke="none" font-family="system-ui,sans-serif" font-size="16">X${probes[1] ?? 1}</text></g>
-              <g class="probe-target" data-probe="2" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${t('openProbe').replace('{channel}', '2')}"><title>${t('physicalProbe').replace('{channel}', '2')} · X${probes[2] ?? 1}</title><rect x="641" y="169" width="28" height="34" fill="transparent" stroke="none"/><rect class="probe-tip" x="649" y="177" width="12" height="18" rx="3" stroke="#6ecbff"/><text x="637" y="192" text-anchor="end" fill="#6ecbff" stroke="none" font-family="system-ui,sans-serif" font-size="16">X${probes[2] ?? 1}</text></g>
-            </g>
-            <g fill="none" stroke-width="2.5">
-              <path d="M325 195V205" stroke="#f4d35e"/>
-              <path d="M655 195V205" stroke="#6ecbff"/>
-              <path d="M331 182H365V186 M355 186H375 M359 191H371 M363 196H367 M661 182H695V186 M685 186H705 M689 191H701 M693 196H697" stroke="#afc4c5"/>
-            </g>
-          </g>
-          <g><circle cx="325" cy="205" r="6" fill="#f4d35e"/><circle cx="655" cy="205" r="6" fill="#6ecbff"/></g>
+          ${window.InstrumentLab.renderProbeConnection({channel:1,x:325,y:205,color:'#f4d35e',factor:probes[1] ?? 1},t)}
+          ${window.InstrumentLab.renderProbeConnection({channel:2,x:655,y:205,color:'#6ecbff',factor:probes[2] ?? 1},t)}
           <g class="instrument-target" data-instrument="dg822" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${t('openDg822')}">
             <title>${t('generator')} · Rigol DG822</title>
             <image href="${window.InstrumentLabImages.generator}" x="35" y="238" width="220" height="110" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/>
@@ -141,6 +110,22 @@ window.InstrumentLab = {
       }
     }
   },
+  // Shared physical-probe drawing. A separate ground lead never carries the signal.
+  renderProbeConnection({channel,x,y,color,factor=1,groundPath,groundEnd},t) {
+    const ground = groundPath || `M${x+6} ${y-23}H${x+40}V${y-19} M${x+30} ${y-19}H${x+50} M${x+34} ${y-14}H${x+46} M${x+38} ${y-9}H${x+42}`;
+    return `<g class="probe-connection" data-probe-channel="${channel}" stroke-linejoin="round">
+      <g class="probe-ground-lead"><title>CH${channel} · ${t('ground')}</title><path d="${ground}" fill="none" stroke="#afc4c5" stroke-width="2.5"/>${groundEnd ? `<circle cx="${groundEnd[0]}" cy="${groundEnd[1]}" r="4" fill="#afc4c5" stroke="#142b31" stroke-width="1.5"/>` : ''}</g>
+      <g class="probe-target" data-probe="${channel}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${t('openProbe').replace('{channel}',channel)}" style="color:${color}">
+        <title>${t('physicalProbe').replace('{channel}',channel)} · X${factor}</title>
+        <rect x="${x-14}" y="${y-36}" width="28" height="36" fill="transparent"/>
+        <rect class="probe-tip" x="${x-6}" y="${y-28}" width="12" height="18" rx="3" fill="#142b31" stroke="${color}" stroke-width="2.5"/>
+        <rect x="${x-14-(factor === 10 ? 36 : 26)}" y="${y-27}" width="${factor === 10 ? 36 : 26}" height="19" rx="3" fill="#142b31"/>
+        <text x="${x-18}" y="${y-13}" text-anchor="end" fill="${color}" font-family="system-ui,sans-serif" font-size="16">X${factor}</text>
+      </g>
+      <path d="M${x} ${y-10}V${y}" fill="none" stroke="${color}" stroke-width="2.5"/>
+      <circle cx="${x}" cy="${y}" r="6" fill="${color}"/>
+    </g>`;
+  },
   generatorDefaults: {
     waveform: 'square', frequency: 1000, offset: 0, amplitudeVpp: 2,
     output1Enabled: true, output2Enabled: false, selectedChannel: 1,
@@ -153,10 +138,12 @@ window.InstrumentLab = {
       circuitId,
       parameters: { ...circuit.defaults },
       probes: { 1: 1, 2: 1, ...circuit.instrumentDefaults?.probes },
-      generator: { ...this.generatorDefaults, ...circuit.instrumentDefaults?.generator,
+      generator: { ...this.generatorDefaults, modelId:'dg822', ...circuit.instrumentDefaults?.generator,
         channel2: { ...this.generatorDefaults.channel2, ...circuit.instrumentDefaults?.generator?.channel2 } },
-      oscilloscope: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, noiseRms: 0.0006 }),
-      oscilloscopePlus: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, noiseRms: 0.0005 }, 4)
+      oscilloscope: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, bandwidthHz: 100e6, noiseRms: 0.0006 }),
+      oscilloscopePlus: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, ...circuit.instrumentDefaults?.oscilloscopePlus, bandwidthHz: 100e6, noiseRms: 0.0005 }, 4)
     };
   }
 };
+
+})();

@@ -16,7 +16,7 @@ class Element {
   fire(type) { for (const callback of this.events[type] || []) callback({ preventDefault() {}, stopPropagation() {}, ...arguments[1] }); }
 }
 const context = vm.createContext({ window: {}, Option: function(text, value, defaultSelected, selected) { Object.assign(this, { text, value, selected }); } });
-for (const file of ['circuits.js', 'generator.js', 'generator-controller.js', 'generator-panel.js', 'dg822-panel.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
+for (const file of ['circuits.js','signal-models.js','generator-output.js', 'generator.js', 'generator-controller.js', 'generator-panel.js', 'dg822-panel.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', file), 'utf8'), context);
 const app = context.window.InstrumentLab;
 let settings = { ...app.generatorDefaults };
 const panels = [];

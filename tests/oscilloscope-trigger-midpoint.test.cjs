@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 let pending=null,delay=null;
 const context=vm.createContext({window:{setTimeout(callback,ms){pending=callback;delay=ms;return 1;},clearTimeout(){pending=null;}}});
-for(const file of ['circuits.js','oscilloscope.js','oscilloscope-controller.js','translations.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../app',file),'utf8'),context);
+for(const file of ['circuits.js','signal-models.js','generator-output.js','oscilloscope.js','oscilloscope-controller.js','translations.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../app',file),'utf8'),context);
 const app=context.window.InstrumentLab;
 let practice=app.createPracticeState('rc');
 const controller=app.createOscilloscopeController({getSettings:()=>practice.oscilloscope,setSettings:s=>{practice.oscilloscope=s;},getExperiment:()=>({circuit:app.circuits.rc,parameters:practice.parameters,generator:practice.generator,probes:practice.probes}),onChange(){},onAuto(){practice=app.createPracticeState('rc');},t:k=>app.translations.en[k],format:String});
