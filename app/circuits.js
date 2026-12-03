@@ -134,7 +134,7 @@ window.InstrumentLab = {
   createPracticeState(circuitId) {
     const circuit = this.circuits[circuitId];
     if (!circuit) throw new RangeError('Unknown practice.');
-    return {
+    const practice = {
       circuitId,
       parameters: { ...circuit.defaults },
       probes: { 1: 1, 2: 1, ...circuit.instrumentDefaults?.probes },
@@ -143,6 +143,13 @@ window.InstrumentLab = {
       oscilloscope: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, bandwidthHz: 100e6, noiseRms: 0.0006 }),
       oscilloscopePlus: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, ...circuit.instrumentDefaults?.oscilloscopePlus, bandwidthHz: 100e6, noiseRms: 0.0005 }, 4)
     };
+    if (circuit.initialTransitionCursors) {
+      for (const model of ['oscilloscope', 'oscilloscopePlus']) {
+        practice[model] = this.oscilloscope.placeTransitionCursors(circuit, practice.parameters,
+          practice.generator, practice[model], practice.probes, circuit.initialTransitionCursors);
+      }
+    }
+    return practice;
   }
 };
 

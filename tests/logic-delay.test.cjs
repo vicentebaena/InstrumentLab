@@ -8,6 +8,20 @@ const app=context.window.InstrumentLab, circuit=app.circuits.logicDelay, scope=a
 const close=(a,b,tolerance=1e-11)=>assert.ok(Number.isFinite(a) && Math.abs(a-b)<tolerance,`${a} != ${b}`);
 const practice=app.createPracticeState('logicDelay');
 const {parameters:p,generator:g,oscilloscopePlus:s,probes}=practice;
+// Initial manual cursors bracket the filtered CH2 transition at 10% and 90%.
+for (const state of [practice.oscilloscope, practice.oscilloscopePlus]) {
+ assert.equal(state.cursorsEnabled,true);assert.equal(state.cursors.mode,'Manual');assert.equal(state.cursors.source,2);
+ const signals=scope.createSignals(circuit,p,g,state,probes);
+ const acquisition=scope.analyzeTrigger(circuit,p,g,state,signals), reading=scope.cursorReadings(state);
+ const [low,high]=signals.range(2);
+ close(signals.idealSample(acquisition.time+reading.AX,2),low+.1*(high-low),1e-7);
+ close(signals.idealSample(acquisition.time+reading.BX,2),low+.9*(high-low),1e-7);
+ close(reading.AY,low+.1*(high-low),1e-10);close(reading.BY,low+.9*(high-low),1e-10);
+ assert.ok(reading.deltaX>100e-9 && reading.deltaX<101e-9);
+ const registered=state===practice.oscilloscopePlus?state.oneKey.measurements:state.measurements;
+ assert.ok(registered.some(item=>item.channel===2 && item.parameter==='Rise Time'));
+}
+assert.equal(app.createPracticeState('rc').oscilloscopePlus.cursorsEnabled,false);
 s.noiseRms=0;
 s.bandwidthHz=0;
 s.timingJitter={triggerRms:0,delayRms:0};

@@ -297,6 +297,28 @@
       return { ...state, submenu: null, submenuSelection: null, cursors: { ...state.cursors,
         selectedA: group !== 'B', selectedB: group !== 'A' } };
     },
+    // Place manual cursors once, using the filtered signal without voltage noise.
+    // Subsequent acquisitions and instrument changes never move them automatically.
+    placeTransitionCursors(circuit, parameters, generator, state, probes, {channel = 2, slope = 'rising'} = {}) {
+      if (!state.channels[channel]?.visible) return state;
+      const signals = this.createSignals(circuit, parameters, generator, state, probes);
+      const trigger = this.analyzeTrigger(circuit, parameters, generator, state, signals);
+      const [low, high] = signals.range(channel), period = 1 / generator.frequency;
+      if (!trigger.locked || !(high > low)) return state;
+      const levels = (slope === 'falling' ? [.9, .1] : [.1, .9]).map(f => low + f * (high - low));
+      const times = levels.map(level => window.InstrumentLab.signalModels.findCrossing(period,
+        time => signals.idealSample(time, channel), level, slope));
+      if (!times.every(Number.isFinite)) return state;
+      if (times[1] < times[0]) times[1] += period;
+      const duration = 12 * state.timePerDivision;
+      const centre = trigger.time - (state.horizontalPositionDivisions ?? 0) * state.timePerDivision;
+      const cycle = Math.round((centre - (times[0] + times[1]) / 2) / period) * period;
+      const positions = times.map(time => .5 + (time + cycle - centre) / duration);
+      const y = levels.map(level => (4 - state.channels[channel].positionDivisions - level / state.channels[channel].voltsPerDivision) / 8);
+      if (![...positions, ...y].every(value => value >= 0 && value <= 1)) return state;
+      return {...state, cursorsEnabled:true, cursors:{...state.cursors, mode:'Manual', type:'X', source:channel,
+        positionA:positions[0], positionB:positions[1], positionYA:y[0], positionYB:y[1], selectedA:false, selectedB:false}};
+    },
     cursorReadings(state, horizontalDivisions = 12) {
       const cursors = state.cursors, channel = state.channels[cursors.source];
       const x = position => ((position - .5) * horizontalDivisions - state.horizontalPositionDivisions) * state.timePerDivision;
