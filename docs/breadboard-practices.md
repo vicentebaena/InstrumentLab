@@ -33,7 +33,7 @@ Both practices use `renderProbeConnection` for the physical probe body, attenuat
 
 The practice selects the DS1104Z Plus, initially at 100 ns/div and 1 V/div. The DG822 starts with 100 kHz, 5 Vpp and +2.5 V offset. Both probes and scope compensation start at X1. The DS1102E remains selectable with its supported initial 10 µs/div timebase. Scale changes, coupling, inversion, probes, trigger, cursors, measurement selection and STOP use the shared scope engine.
 
-For a rising-edge measurement, open the Plus and select Horizontal → third measurement group → DelayRise. For falling delay, change trigger Slope to falling and select DelayFall. At 100 ns/div only one edge is visible, so the opposite-edge measurement correctly shows `*****`. Widen the acquisition interval to see both edges or a complete period. Manual cursors can compare the crossing times directly.
+The practice starts with the CH1→CH2 rising-edge delay (DelayRise) registered on both scopes, including after reset. The Plus opens its one-key menu on Horizontal → third measurement group. For falling delay, change trigger Slope to falling and select DelayFall. At 100 ns/div only one edge is visible, so the opposite-edge measurement correctly shows `*****`. Widen the acquisition interval to see both edges or a complete period. Manual cursors can compare the crossing times directly.
 
 ## Timing model and evidence
 

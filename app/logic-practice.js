@@ -38,8 +38,8 @@
     assembly:{board,device,wires,startColumn:3},
     instrumentDefaults:{
       generator:{waveform:'square',frequency:100000,amplitudeVpp:5,offset:2.5,output1Enabled:true,output2Enabled:false,frequencyUnit:'kHz',amplitudeUnit:'Vpp',offsetUnit:'Vdc'},
-      oscilloscope:{timingJitter:{triggerRms:0.75e-9,delayRms:1.5e-9},timePerDivision:10e-6,trigger:{source:1,level:2.5,slope:'rising'},channels:{1:{voltsPerDivision:1,positionDivisions:-3},2:{voltsPerDivision:1,positionDivisions:-3}}},
-      oscilloscopePlus:{timePerDivision:100e-9,trigger:{source:1,level:2.5,slope:'rising'},channels:{1:{voltsPerDivision:1,positionDivisions:-3},2:{voltsPerDivision:1,positionDivisions:-3}}}
+      oscilloscope:{measureEnabled:true,measurements:[{channel:1,parameter:'DelayRise'}],measure:{source:1,time:'DelayRise'},timingJitter:{triggerRms:0.75e-9,delayRms:1.5e-9},timePerDivision:10e-6,trigger:{source:1,level:2.5,slope:'rising'},channels:{1:{voltsPerDivision:1,positionDivisions:-3},2:{voltsPerDivision:1,positionDivisions:-3}}},
+      oscilloscopePlus:{oneKey:{kind:'time',page:2,measurements:[{channel:1,parameter:'DelayRise'}]},timePerDivision:100e-9,trigger:{source:1,level:2.5,slope:'rising'},channels:{1:{voltsPerDivision:1,positionDivisions:-3},2:{voltsPerDivision:1,positionDivisions:-3}}}
     },
     connections:{generator:['A','ground'],ch1:['A','ground'],ch2:['S','ground']},
     characteristics(){return {delay:2*device.delayRise,transition:device.transitionRise};},

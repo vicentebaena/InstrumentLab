@@ -47,9 +47,13 @@
           const width = (pinCount/2-1)*pitch + 24;
           const pins = Array.from({length:pinCount}, (_, i) => {
             const pin = i+1, [px, py] = hole(pinHole(pin, startColumn, pinCount));
-            return `<g><title>${pin}: ${escape(pinNames[pin] || '')}</title><path d="M${px} ${py}V${middleY}" stroke="#aab2b8" stroke-width="7"/><text x="${px}" y="${py < middleY ? py-9 : py+17}" fill="#18262c" font-size="10" text-anchor="middle">${pin}</text></g>`;
+            return `<g><title>${pin}: ${escape(pinNames[pin] || '')}</title><path d="M${px} ${py}V${middleY}" stroke="#aab2b8" stroke-width="7"/></g>`;
           }).join('');
-          return `<g class="dip-component" ${componentId ? `data-chip="${escape(componentId)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${escape(openLabel)}"` : ''} font-family="system-ui,sans-serif">${pins}<rect class="dip-body" x="${left-12}" y="${middleY-17}" width="${width}" height="34" rx="4" fill="#24282d" stroke="#11191d" stroke-width="2"/><path d="M${left-12} ${middleY-7}a7 7 0 0 1 0 14" fill="#11191d"/><circle cx="${left+1}" cy="${middleY+9}" r="2.5" fill="#a3a6a6"/><text x="${left-12+width/2}" y="${middleY+4}" text-anchor="middle" font-size="13" fill="#e4e6df">${escape(name)}</text></g>`;
+          const pinLabels = Array.from({length:pinCount}, (_, i) => {
+            const pin = i+1, [px, py] = hole(pinHole(pin, startColumn, pinCount));
+            return `<text data-dip-pin="${pin}" x="${px}" y="${middleY + (py < middleY ? -8 : 13)}" fill="#fff" font-size="9" text-anchor="middle">${pin}</text>`;
+          }).join('');
+          return `<g class="dip-component" ${componentId ? `data-chip="${escape(componentId)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${escape(openLabel)}"` : ''} font-family="system-ui,sans-serif">${pins}<rect class="dip-body" x="${left-12}" y="${middleY-17}" width="${width}" height="34" rx="4" fill="#24282d" stroke="#11191d" stroke-width="2"/><path d="M${left-12} ${middleY-7}a7 7 0 0 1 0 14" fill="#11191d"/><circle cx="${left-7}" cy="${middleY+9}" r="1.5" fill="#a3a6a6"/><text x="${left-12+width/2}" y="${middleY+4}" text-anchor="middle" font-size="13" fill="#e4e6df">${escape(name)}</text>${pinLabels}</g>`;
         },
         wire({from, to, via = [], color = '#3eac70', label = ''}) {
           const points = [hole(from), ...via, hole(to)];
