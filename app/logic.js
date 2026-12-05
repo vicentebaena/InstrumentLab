@@ -7,13 +7,23 @@
     cd4001be: {
       id: 'cd4001be', name: 'CD4001BE', manufacturer: 'Texas Instruments', family: 'CMOS 4000B', package: 'PDIP-14',
       supplyRange: [3,18], supply: 5, threshold: 2.5,
-      referenceTiming: {delayTypical:125e-9,delayMax:250e-9,transitionTypical:100e-9,transitionMax:200e-9},
+      referenceTiming: {supply:5,conditions:'VDD = 5 V · TA = 25 °C · CL = 50 pF · RL = 200 kΩ · tr / tf = 20 ns',delayTypical:125e-9,delayMax:250e-9,transitionTypical:100e-9,transitionMax:200e-9},
       datasheet: {document:'SCHS015C',revision:'2003-08',timingPage:2,pinPage:4,
         url:'https://www.ti.com/lit/ds/symlink/cd4001b.pdf',productUrl:'https://www.ti.com/product/CD4001B'},
       // TI SCHS015C, dynamic characteristics: 5 V, 25 °C, CL=50 pF, RL=200 kΩ.
       delayRise: 125e-9, delayFall: 125e-9, transitionRise: 100e-9, transitionFall: 100e-9,
       gates: [{inputs:[1,2],output:3}, {inputs:[5,6],output:4}, {inputs:[8,9],output:10}, {inputs:[12,13],output:11}],
       power: {positive:14, ground:7}
+    },
+    sn74hc02n: {
+      id:'sn74hc02n',name:'SN74HC02N',manufacturer:'Texas Instruments',family:'CMOS 74HC',package:'PDIP-14',
+      supplyRange:[2,6],supply:4.5,threshold:2.25,
+      referenceTiming:{supply:4.5,conditions:'VCC = 4.5 V · TA = 25 °C · CL = 50 pF · input tt < 6 ns',delayTypical:9e-9,delayMax:18e-9,transitionTypical:8e-9,transitionMax:15e-9},
+      datasheet:{document:'SCLS076G',revision:'2020-12',timingPage:6,pinPage:3,url:'https://www.ti.com/lit/ds/symlink/sn74hc02.pdf',productUrl:'https://www.ti.com/product/SN74HC02'},
+      // Typical 4.5 V / 25 °C / 50 pF values; equal-edge tanh model, not an IBIS simulation.
+      delayRise:9e-9,delayFall:9e-9,transitionRise:8e-9,transitionFall:8e-9,
+      gates:[{inputs:[2,3],output:1},{inputs:[5,6],output:4},{inputs:[8,9],output:10},{inputs:[11,12],output:13}],
+      power:{positive:14,ground:7,positiveLabel:'VCC',groundLabel:'GND'}
     }
   };
   const constant = value => ({ sample: () => value, range: [value,value], mean: value, crossing: () => null });

@@ -19,7 +19,7 @@
       <title id="chipInfoSvgTitle">${escape(t('chipDiagramTitle'))}</title>
       <rect x="16" y="12" width="728" height="280" rx="12" fill="#09191c" stroke="#2a4146"/>
       ${gates}
-      <g fill="#a6babb" font-size="15" text-anchor="middle"><text x="230" y="281">${device.power.positive} · VDD</text><text x="540" y="281">${device.power.ground} · VSS</text></g>
+      <g fill="#a6babb" font-size="15" text-anchor="middle"><text x="230" y="281">${device.power.positive} · ${device.power.positiveLabel||'VDD'}</text><text x="540" y="281">${device.power.ground} · ${device.power.groundLabel||'VSS'}</text></g>
     </svg>`;
   };
   app.createChipInfoPanel=({t,format})=>{
@@ -34,15 +34,15 @@
       $('chipInfoEyebrow').textContent=t('chipInfo');
       $('chipInfoClose').textContent=t('closeInstrument');
       const fact=(label,value)=>`<div><dt>${escape(t(label))}</dt><dd>${escape(value)}</dd></div>`;
-      const ns=value=>`${format(value*1e9)} ns`;
+      const ns=value=>`${format(Number((value*1e9).toPrecision(12)))} ns`;
       $('chipInfoContent').innerHTML=`
         <p class="chip-function">${escape(t('chipFunction'))} <strong>Y = ¬(A ∨ B)</strong></p>
         <dl class="chip-facts">${fact('chipManufacturer',device.manufacturer)}${fact('chipFamily',device.family)}${fact('chipPackage',device.package)}${fact('chipSupply',`${device.supplyRange[0]}–${device.supplyRange[1]} V`)}</dl>
         <h3>${escape(t('chipDiagramTitle'))}</h3>
         ${app.renderChipDiagram(device,t)}
-        <p class="subtle">${escape(t('chipDiagramNote'))}</p>
-        <h3>${escape(t('chipTimingTitle'))}</h3>
-        <p class="subtle chip-conditions">VDD = 5 V · TA = 25 °C · CL = 50 pF · RL = 200 kΩ · tr / tf = 20 ns</p>
+        <p class="subtle">${escape(t('chipDiagramNote').replace('{positive}',device.power.positiveLabel||'VDD').replace('{ground}',device.power.groundLabel||'VSS'))}</p>
+        <h3>${escape(t('chipTimingTitle').replace('{supply}',format(reference.supply)))}</h3>
+        <p class="subtle chip-conditions">${escape(reference.conditions)}</p>
         <table class="chip-timing"><thead><tr><th>${escape(t('chipParameter'))}</th><th>${escape(t('chipTypical'))}</th><th>${escape(t('chipMaximum'))}</th></tr></thead>
         <tbody><tr><th>${escape(t('chipDelay'))} <small>tPLH / tPHL</small></th><td>${ns(reference.delayTypical)}</td><td>${ns(reference.delayMax)}</td></tr>
         <tr><th>${escape(t('chipTransition'))} <small>tTLH / tTHL</small></th><td>${ns(reference.transitionTypical)}</td><td>${ns(reference.transitionMax)}</td></tr></tbody></table>

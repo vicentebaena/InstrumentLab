@@ -55,6 +55,10 @@
           }).join('');
           return `<g class="dip-component" ${componentId ? `data-chip="${escape(componentId)}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${escape(openLabel)}"` : ''} font-family="system-ui,sans-serif">${pins}<rect class="dip-body" x="${left-12}" y="${middleY-17}" width="${width}" height="34" rx="4" fill="#24282d" stroke="#11191d" stroke-width="2"/><path d="M${left-12} ${middleY-7}a7 7 0 0 1 0 14" fill="#11191d"/><circle cx="${left-7}" cy="${middleY+9}" r="1.5" fill="#a3a6a6"/><text x="${left-12+width/2}" y="${middleY+4}" text-anchor="middle" font-size="13" fill="#e4e6df">${escape(name)}</text>${pinLabels}</g>`;
         },
+        capacitor({from,to,label}) {
+          const [x1,y1]=hole(from),[x2,y2]=hole(to),cx=(x1+x2)/2,cy=(y1+y2)/2;
+          return `<g class="breadboard-capacitor"><title>${escape(label)}</title><path d="M${x1} ${y1}L${x2} ${y2}" stroke="#aab2b8" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="7" ry="6" fill="#d5a257" stroke="#7c5527"/><text x="${cx}" y="${Math.min(y1,y2)-10}" fill="#30484b" font-size="11" text-anchor="middle">${escape(label)}</text></g>`;
+        },
         wire({from, to, via = [], color = '#3eac70', label = ''}) {
           const points = [hole(from), ...via, hole(to)];
           const d = points.map(([px,py],i)=>`${i?'L':'M'}${px} ${py}`).join(' ');

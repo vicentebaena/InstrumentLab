@@ -31,3 +31,12 @@ const svg=app.circuits.logicDelay.diagram({scopeModel:{id:'ds1104zplus',name:'Sc
 assert.ok(/data-chip="cd4001be" role="button" tabindex="0" aria-haspopup="dialog"/.test(svg));
 assert.ok(svg.includes('View CD4001BE component reference'));
 console.log('Chip reference: offline identity/specification data, four NOR pin groups, source/version links, model/reference distinction, modal close/focus, translations and accessible trigger passed.');
+
+language='es';panel.open('sn74hc02n');
+assert.equal(element('chipInfoTitle').textContent,'SN74HC02N');
+const hc=element('chipInfoContent').innerHTML;
+for(const text of ['CMOS 74HC','2–6 V','SCLS076G','2020-12','4.5 V','9 ns','18 ns','8 ns','15 ns','input tt &lt; 6 ns'])assert.ok(hc.includes(text),text);
+for(const pin of [1,4,10,13])assert.ok(hc.includes(`data-gate-output="${pin}"`));
+assert.ok(!hc.includes('RL = 200 kΩ'));assert.ok(!hc.includes('a 5 V'));
+assert.ok(hc.includes('sn74hc02.pdf'));assert.ok(hc.includes('14 · VCC'));assert.ok(hc.includes('7 · GND'));
+panel.open('cd4001be');assert.ok(element('chipInfoContent').innerHTML.includes('a 5 V'),'reference voltage remains specific to each chip');

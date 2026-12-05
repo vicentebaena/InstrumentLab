@@ -79,6 +79,7 @@
     $('powerSupplySummary').hidden = !circuit.powerSupply;
     if (circuit.powerSupply) {
       $('powerSupplyTitle').textContent = circuit.powerSupply.model;
+      $('powerSupplyConnection').textContent = t('powerSupplyConnection').replace('{voltage}',number(circuit.powerSupply.channels[3].voltage));
       for (const [channel, settings] of Object.entries(circuit.powerSupply.channels)) {
         $('powerSupplyCH' + channel).textContent = `${number(settings.voltage)} V · ${t(settings.enabled ? 'outputOn' : 'outputOff')}`;
       }
@@ -100,8 +101,8 @@
     const { tau, cutoff, delay, transition } = circuit.characteristics(state.parameters);
     $('factLabel1').textContent = t(delay !== undefined ? 'logicDelayLabel' : 'timeConstant');
     $('factLabel2').textContent = t(delay !== undefined ? 'logicTransitionLabel' : 'cutoff');
-    $('factNote1').textContent = delay !== undefined ? t('logicDelayNote') : 'τ = RC';
-    $('factNote2').textContent = delay !== undefined ? t('logicTransitionNote') : 'f꜀ = 1 / (2πRC)';
+    $('factNote1').textContent = delay !== undefined ? t(circuit.delayNoteKey || 'logicDelayNote') : 'τ = RC';
+    $('factNote2').textContent = delay !== undefined ? t(circuit.transitionNoteKey || 'logicTransitionNote') : 'f꜀ = 1 / (2πRC)';
     $('tau').textContent = delay !== undefined ? `${number(delay * 1e9)} ns` : tau < 0.001 ? `${number(tau * 1e6)} µs` : `${number(tau * 1000)} ms`;
     $('cutoff').textContent = delay !== undefined ? `${number(transition * 1e9)} ns` : cutoff >= 1000 ? `${number(cutoff / 1000)} kHz` : `${number(cutoff)} Hz`;
   }

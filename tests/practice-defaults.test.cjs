@@ -287,3 +287,15 @@ element('circuit').listeners.change({target:{value:'rc'}});
 assert.equal(trainingHooks.getPractice().training,undefined);
 assert.equal(element('practiceFacts').hidden,false);
 console.log('Guided practice integration: selector, active instrument, language, reset and leaving practice passed.');
+
+// HC02 is a separate selectable practice; its facts must not reuse CD4001 numbers.
+element('language').listeners.change({target:{value:'es'}});
+element('circuit').listeners.change({target:{value:'logicDelayHC02'}});
+assert.equal(element('scopeModel').value,'ds1104zplus');assert.equal(generatorPanel.getSettings().amplitudeVpp,4.5);
+assert.equal(plusScopePanel.getSettings().timePerDivision,10e-9);assert.equal(element('tau').textContent,'18 ns');assert.equal(element('cutoff').textContent,'8 ns');
+assert.ok(element('factNote1').textContent.includes('9 ns'));assert.ok(element('factNote2').textContent.includes('8 ns'));
+assert.ok(element('diagram').innerHTML.includes('SN74HC02N'));assert.ok(element('powerSupplyCH3').textContent.includes('4,5 V'));
+assert.equal(element('powerSupplySummary').hidden,false);assert.ok(element('powerSupplyConnection').textContent.includes('4,5 V'));
+const hcGenerator=JSON.stringify(generatorPanel.getSettings());element('language').listeners.change({target:{value:'en'}});assert.equal(JSON.stringify(generatorPanel.getSettings()),hcGenerator);
+element('resetCircuit').listeners.click();assert.equal(generatorPanel.getSettings().offset,2.25);
+element('circuit').listeners.change({target:{value:'logicDelay'}});assert.equal(generatorPanel.getSettings().amplitudeVpp,5);assert.equal(element('tau').textContent,'250 ns');assert.ok(element('factNote1').textContent.includes('125 ns'));
