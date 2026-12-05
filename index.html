@@ -4,37 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>InstrumentLab</title>
-  <link rel="stylesheet" href="app/styles.css?v=20261203-16">
-  <link rel="stylesheet" href="app/dg822-panel.css?v=20261203-16">
-  <link rel="stylesheet" href="app/ds1102e-panel.css?v=20261203-16">
-  <script defer src="assets/instruments/images.js?v=20261203-16"></script>
-  <script defer src="assets/instruments/ds1104z-plus.js?v=20261203-16"></script>
-  <script defer src="assets/instruments/dp832.js?v=20261203-16"></script>
-  <link rel="stylesheet" href="app/ds1104z-plus-panel.css?v=20261203-16">
-  <script defer src="assets/instruments/probe-connector.js?v=20261203-16"></script>
-  <script defer src="assets/instruments/probe-body.js?v=20261203-16"></script>
-  <link rel="stylesheet" href="app/probe-panel.css?v=20261203-16">
-  <script defer src="app/circuits.js?v=20261203-16"></script>
-  <script defer src="app/signal-models.js?v=20261203-16"></script>
-  <script defer src="app/generator-output.js?v=20261203-16"></script>
-  <script defer src="app/breadboard.js?v=20261203-16"></script>
-  <script defer src="app/logic.js?v=20261203-16"></script>
-  <script defer src="app/logic-practice.js?v=20261203-16"></script>
-  <script defer src="app/translations.js?v=20261203-16"></script>
-  <script defer src="app/oscilloscope.js?v=20261203-16"></script>
-  <script defer src="app/instrument-window.js?v=20261203-16"></script>
-  <script defer src="app/instrument-controls.js?v=20261203-16"></script>
-  <script defer src="app/oscilloscope-controller.js?v=20261203-16"></script>
-  <script defer src="app/oscilloscope-panel.js?v=20261203-16"></script>
-  <script defer src="app/generator.js?v=20261203-16"></script>
-  <script defer src="app/generator-controller.js?v=20261203-16"></script>
-  <script defer src="app/generator-panel.js?v=20261203-16"></script>
-  <script defer src="app/dg822-panel.js?v=20261203-16"></script>
-  <script defer src="app/ds1102e-panel.js?v=20261203-16"></script>
-  <script defer src="app/ds1104z-plus-panel.js?v=20261203-16"></script>
-  <script defer src="app/probe-panel.js?v=20261203-16"></script>
-  <script defer src="app/chip-info.js?v=20261203-16"></script>
-  <script defer src="app/main.js?v=20261203-16"></script>
+  <link rel="stylesheet" href="app/styles.css?v=20261205-14">
+  <link rel="stylesheet" href="app/dg822-panel.css?v=20261205-14">
+  <link rel="stylesheet" href="app/ds1102e-panel.css?v=20261205-14">
+  <script defer src="assets/instruments/images.js?v=20261205-14"></script>
+  <script defer src="assets/instruments/ds1104z-plus.js?v=20261205-14"></script>
+  <script defer src="assets/instruments/dp832.js?v=20261205-14"></script>
+  <link rel="stylesheet" href="app/ds1104z-plus-panel.css?v=20261205-14">
+  <script defer src="assets/instruments/probe-connector.js?v=20261205-14"></script>
+  <script defer src="assets/instruments/probe-body.js?v=20261205-14"></script>
+  <link rel="stylesheet" href="app/probe-panel.css?v=20261205-14">
+  <script defer src="app/circuits.js?v=20261205-14"></script>
+  <script defer src="app/signal-models.js?v=20261205-14"></script>
+  <script defer src="app/generator-output.js?v=20261205-14"></script>
+  <script defer src="app/breadboard.js?v=20261205-14"></script>
+  <script defer src="app/logic.js?v=20261205-14"></script>
+  <script defer src="app/logic-practice.js?v=20261205-14"></script>
+  <script defer src="app/scope-training.js?v=20261205-14"></script>
+  <script defer src="app/translations.js?v=20261205-14"></script>
+  <script defer src="app/oscilloscope.js?v=20261205-14"></script>
+  <script defer src="app/instrument-window.js?v=20261205-14"></script>
+  <script defer src="app/instrument-controls.js?v=20261205-14"></script>
+  <script defer src="app/oscilloscope-controller.js?v=20261205-14"></script>
+  <script defer src="app/oscilloscope-panel.js?v=20261205-14"></script>
+  <script defer src="app/generator.js?v=20261205-14"></script>
+  <script defer src="app/generator-controller.js?v=20261205-14"></script>
+  <script defer src="app/generator-panel.js?v=20261205-14"></script>
+  <script defer src="app/dg822-panel.js?v=20261205-14"></script>
+  <script defer src="app/ds1102e-panel.js?v=20261205-14"></script>
+  <script defer src="app/ds1104z-plus-panel.js?v=20261205-14"></script>
+  <script defer src="app/probe-panel.js?v=20261205-14"></script>
+  <script defer src="app/chip-info.js?v=20261205-14"></script>
+  <script defer src="app/main.js?v=20261205-14"></script>
 </head>
 <body>
 <main class="workspace">
@@ -45,6 +46,36 @@
   <section class="circuit-bar panel" aria-labelledby="circuitHeading">
     <div><p class="eyebrow" id="circuitHeading" data-i18n="experiment"></p><label for="circuit" data-i18n="choose"></label></div>
     <select id="circuit"></select><p data-i18n="fixed"></p>
+  </section>
+  <section id="scopeTrainingPanel" class="panel scope-training" aria-labelledby="trainingHeading" hidden>
+    <nav id="trainingSections" class="training-sections">
+      <button id="trainingSection0" type="button" data-training-section="0">1</button>
+      <button id="trainingSection1" type="button" data-training-section="1">2</button>
+      <button id="trainingSection2" type="button" data-training-section="2">3</button>
+      <button id="trainingSection3" type="button" data-training-section="3">4</button>
+      <button id="trainingSection4" type="button" data-training-section="4">5</button>
+      <button id="trainingSection5" type="button" data-training-section="5">6</button>
+      <button id="trainingSection6" type="button" data-training-section="6">7</button>
+      <button id="trainingSection7" type="button" data-training-section="7">8</button>
+      <button id="trainingSection8" type="button" data-training-section="8">9</button>
+      <button id="trainingSection9" type="button" data-training-section="9">10</button>
+    </nav>
+    <p class="eyebrow" id="trainingProgress"></p>
+    <h2 id="trainingHeading"></h2>
+    <p id="trainingTask"></p>
+    <p id="trainingObjective"></p>
+    <p id="trainingSetup" class="training-setup" role="status" aria-live="polite"></p>
+    <button id="trainingOpen" type="button" data-i18n="trainingOpen"></button>
+    <button id="trainingDCObserve" type="button" hidden></button>
+    <button id="trainingPeriodObserve" type="button" hidden></button>
+    <button id="trainingCursorPeriodObserve" type="button" hidden></button>
+    <button id="trainingTriggerObserve" type="button" hidden></button>
+    <button id="trainingHorizontalCentreObserve" type="button" hidden></button>
+    <div id="trainingQuestions" class="training-questions"></div>
+    <button id="trainingCheck" type="button" data-i18n="trainingCheck"></button>
+    <p id="trainingFeedback" role="status" aria-live="polite"></p>
+    <div id="trainingSuccess" class="training-success" role="status" aria-live="polite" hidden><h3 id="trainingCongratulations"></h3><p id="trainingSuccessText"></p><p id="trainingLater" data-i18n="trainingLater"></p></div>
+    <button id="trainingRepeat" type="button" data-i18n="trainingRepeat" hidden></button>
   </section>
   <div class="bench-grid">
     <section class="panel schematic-panel" aria-labelledby="circuitTitle">

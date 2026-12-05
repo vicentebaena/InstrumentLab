@@ -105,3 +105,9 @@ Plus channel Probe changes rescale the stored V/div by new probe factor / old pr
 Plus Cursor opens in Mode OFF, with only the Mode row/key visible and no cursor lines. Its submenu displays OFF/Manual and disabled Track/Auto placeholders. Blue-key cycling and rotary movement select OFF/Manual immediately while preserving the open list. Manual enables the existing six-row menu and four lines; OFF hides the other keys, lines and readings. Reopening after another menu retains Manual and its positions; pressing Cursor while its own menu is open sets OFF and closes it. The physical Cursor hit area is restricted to 3.8% of faceplate width. DS1102E cursor behavior is unchanged.
 
 The Plus physical RUN/STOP key calls the shared runStop action: yellow in RUN, red in STOP. STOP freezes waveform inputs, probe attenuation and noise realization in both views; display controls remain usable. A second press resumes live acquisition; practice reset restores RUN. The other model remains independent.
+
+## Stable measurement readouts
+
+Time and frequency readouts choose engineering units after rounding to the displayed three significant digits, preventing small acquisition variations around a unit boundary from alternating between forms such as 1.00 kHz and 1.00e+3 Hz. Values themselves remain live and are not smoothed or quantised in the electrical model. The DS1102E reserves the adapter's menu column for all three result slots even with menus hidden, including the main preview; opening a menu or changing a submenu never changes the readout coordinates. Plus results retain their existing fixed five-slot layout independent of the left measurement menu.
+
+Period/frequency estimation rearms same-direction mid-level crossings only after a return to the opposite 10%/90% level. This rejects repeated noise crossings around 50% within a single edge, retaining live crossing timing rather than substituting the source frequency.

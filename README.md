@@ -8,6 +8,7 @@ The application supports English and Spanish. It starts in Spanish and remembers
 
 ## What you can do
 
+- Complete ten guided oscilloscope challenges: find/select CH2, match an X10 probe and adjust the vertical scale, centre the trace with POSITION, compare AC and DC coupling using a small sine wave on a large DC offset, adjust horizontal scale to show one or several periods, position the trigger edge to compare times before and after it, recover stable triggering and choose its slope, measure period and peak-to-peak voltage with manual cursors, compare them with automatic Period/Freq/Vpp readings, and solve a final recovery-and-measurement challenge. Use ten numbered buttons to choose an available section and track completion in green or red. Answers and instrument settings are retained when switching sections.
 - Explore an RC low-pass filter and change its resistance and capacitance.
 - Measure propagation delay through a fixed CD4001BE breadboard circuit, using the DS1104Z Plus, a 100 kHz input and a fixed 5 V supply. The model includes finite signal transitions and nominal gate delays.
 - Configure either Rigol DG822 channel using the LCD channel selector: independent sine or square wave, frequency, amplitude, DC offset and output enable. Both channel tabs show the waveform and fixed HighZ load.
@@ -19,7 +20,7 @@ The application supports English and Spanish. It starts in Spanish and remembers
 
 Open the [online lab](https://vicentebaena.github.io/InstrumentLab/) in a modern browser. No account or installation is required.
 
-1. Select a practice from the circuit selector.
+1. Start with **Oscilloscope skills**, the first and default practice, or select another practice from the circuit selector.
 2. Click the generator or oscilloscope image to open its controls. Both instrument windows can stay open and be moved independently.
 3. Click the R or C value to edit a component, or a coloured probe square to change its physical attenuation.
 4. Observe the signals on the main page. Open the oscilloscope for its menus, cursors and measurement controls. Turn knobs by dragging, using the mouse wheel or focusing them and using the arrow keys.

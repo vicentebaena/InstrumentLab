@@ -44,6 +44,9 @@
     },
     formatCursorValue(value, frequency = false) {
       if (!Number.isFinite(value)) return frequency ? '∞Hz' : '∞s';
+      // Choose engineering units from the displayed precision, so acquisition noise
+      // around 1 kHz / 1 ms cannot alternate between 1.00kHz and 1.00e+3Hz.
+      value = Number(value.toPrecision(3));
       const units = frequency ? [[1e9, 'GHz'], [1e6, 'MHz'], [1e3, 'kHz'], [1, 'Hz']]
         : [[1, 's'], [1e-3, 'ms'], [1e-6, 'us'], [1e-9, 'ns']];
       const [factor, unit] = units.find(([factor]) => Math.abs(value) >= factor * (1 - 1e-10)) ?? units[units.length - 1];
@@ -462,6 +465,8 @@
       const sample = time => signals.sample(time, channel), count = 4096;
       const levels = [0.1, 0.5, 0.9].map(fraction => voltage.Vmin + voltage.Vpp * fraction);
       const up = [[], [], []], down = [[], [], []];
+      const periodUp = [], periodDown = [];
+      let periodUpArmed = sample(start) <= levels[0], periodDownArmed = sample(start) >= levels[2];
       let previous = sample(start), positiveCount = 0, negativeCount = 0;
       let positiveArmed = previous <= levels[0], negativeArmed = previous >= levels[2];
       for (let i = 1; i <= count; i++) {
@@ -474,16 +479,21 @@
             const middle = (a + b) / 2;
             if (rising ? sample(middle) < level : sample(middle) > level) a = middle; else b = middle;
           }
-          (rising ? up[j] : down[j]).push((a + b) / 2);
+          const crossing = (a + b) / 2;
+          (rising ? up[j] : down[j]).push(crossing);
+          // Count one mid-level event per excursion. Noise near 50% must not
+          // look like a new period until the waveform has returned to 10%/90%.
+          if (j === 1 && rising && periodUpArmed) { periodUp.push(crossing); periodUpArmed = false; }
+          if (j === 1 && !rising && periodDownArmed) { periodDown.push(crossing); periodDownArmed = false; }
         }
-        if (value <= levels[0]) positiveArmed = true;
-        if (value >= levels[2]) negativeArmed = true;
+        if (value <= levels[0]) { positiveArmed = true; periodUpArmed = true; }
+        if (value >= levels[2]) { negativeArmed = true; periodDownArmed = true; }
         if (positiveArmed && value >= levels[2]) { positiveCount++; positiveArmed = false; }
         if (negativeArmed && value <= levels[0]) { negativeCount++; negativeArmed = false; }
         previous = value;
       }
       const interval = edges => edges.length >= 2 ? edges[1] - edges[0] : undefined;
-      const period = interval(up[1]) ?? interval(down[1]);
+      const period = interval(periodUp) ?? interval(periodDown);
       const between = (first, second) => {
         for (const a of first) {
           const b = second.find(time => time >= a - duration * 1e-12);
@@ -709,8 +719,9 @@
           : isTime ? timeFor(channel)?.[parameter] : voltageFor(channel)?.[parameter];
         return isTime ? this.formatTimeMeasurement(value, parameter) : this.formatMeasurement(value, ['Overshoot', 'Preshoot'].includes(parameter));
       };
-      const measurementRight = presentation.showMenus !== false && (settings.menuChannel !== null || settings.triggerMenuOpen || settings.cursorsMenuOpen || settings.measureMenuOpen)
-        ? Math.min(left + width, viewWidth * (1 - (presentation.menuWidthRatio ?? 0))) : left + width;
+      // Reserve the adapter's menu column even while hidden. Readout slots must
+      // stay at the same coordinates in the instrument, its menus and the preview.
+      const measurementRight = Math.min(left + width, viewWidth * (1 - (presentation.menuWidthRatio ?? 0)));
       const measurementSlot = (measurementRight - left) / 3;
       const measurementMarkup = (settings.measurements ?? []).map((item, index) => {
         const formatted = resultText(item.parameter, item.channel);

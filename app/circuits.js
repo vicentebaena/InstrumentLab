@@ -143,6 +143,7 @@ window.InstrumentLab = {
       oscilloscope: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, bandwidthHz: 100e6, noiseRms: 0.0006 }),
       oscilloscopePlus: this.oscilloscope.createState({ ...circuit.instrumentDefaults?.oscilloscope, ...circuit.instrumentDefaults?.oscilloscopePlus, bandwidthHz: 100e6, noiseRms: 0.0005 }, 4)
     };
+    if (circuit.training) practice.training = circuit.training.createProgress();
     if (circuit.initialTransitionCursors) {
       for (const model of ['oscilloscope', 'oscilloscopePlus']) {
         practice[model] = this.oscilloscope.placeTransitionCursors(circuit, practice.parameters,

@@ -38,3 +38,20 @@ state=scope.confirmSubmenu(state);assert.equal(state.measurements[0].parameter,'
 for(const parameter of ['Freq','+Duty','DelayRise']){state=scope.openSubmenu(state,'measureTime');state.submenuSelection=parameter;state=scope.confirmSubmenu(state);}
 assert.equal(state.measurements.length,3);assert.equal(state.measurements[0].parameter,'Freq');
 console.log('Time measures: period/frequency, 10–90% edges, widths/duty, rising/falling delay/phase, invalid inputs and four overlapping pages passed.');
+
+// A noisy sine can cross 50% repeatedly in one edge; these are not new periods.
+for(const noiseRms of [.0005,.0006]) {
+ const generator={...app.generatorDefaults,modelId:'dg822',waveform:'sine',frequency:2000,amplitudeVpp:2,offset:3,output1Enabled:true};
+ const settings=scope.createState({noiseRms,bandwidthHz:100e6,timePerDivision:.0001,channels:{2:{visible:true,coupling:'AC',probe:10,voltsPerDivision:.5,positionDivisions:0}}});
+ const source={sample:t=>({input:0,output:app.generatorOutput(generator).sample(t)}),range:()=>({input:[0,0],output:app.generatorOutput(generator).range}),mean:()=>({input:0,output:3})};
+ const periods=[];
+ for(let seed=0;seed<20;seed++) {
+  settings.noiseSeed=seed;
+  const voltage=scope.voltageStatistics(source,{},generator,settings,{2:10},-.0006,.0012,2);
+  const time=scope.timeStatistics(source,{},generator,settings,{2:10},-.0006,.0012,2,voltage);
+  assert.ok(Math.abs(time.Period-.0005)<.000005,'period must span a complete sine cycle');
+  assert.ok(Math.abs(time.Freq-2000)<20,'zero-crossing noise cannot create spurious high frequencies');
+  periods.push(time.Period);
+ }
+ assert.ok(new Set(periods).size>1,'actual noise timing variations remain, rather than a fixed theoretical period');
+}

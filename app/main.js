@@ -4,7 +4,8 @@
   const $ = id => document.getElementById(id);
   let language = 'es';
   try { language = localStorage.getItem('instrumentlab-language') === 'en' ? 'en' : 'es'; } catch {}
-  const state = window.InstrumentLab.createPracticeState('rc');
+  const defaultPractice = 'scopeTraining';
+  const state = window.InstrumentLab.createPracticeState(defaultPractice);
   const t = key => translations[language][key];
   const number = value => new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(value);
   let editing = null;
@@ -24,7 +25,7 @@
     t, format: number, onChange: render, onAuto: () => restorePractice()
   });
   const ds1104zPlusPanel = window.InstrumentLab.DS1104ZPlusPanel.create({ controller: plusScopeController, t });
-  let selectedScopeModel = 'ds1102e';
+  let selectedScopeModel = circuits[defaultPractice].preferredScope || 'ds1102e';
   const scopeModels = {
     ds1102e: { id: 'ds1102e', name: 'Rigol DS1102E', image: window.InstrumentLabImages.scope, labelKey: 'openRigolScope', dialogId: 'ds1102eDialog', panel: rigolScopePanel },
     ds1104zplus: { id: 'ds1104zplus', name: 'Rigol DS1104Z Plus', image: window.InstrumentLabImages.ds1104zplusPhoto, labelKey: 'openDs1104zPlus', dialogId: 'ds1104zplusDialog', panel: ds1104zPlusPanel }
@@ -36,6 +37,7 @@
     onToggle: channel => { state.probes[channel] = state.probes[channel] === 10 ? 1 : 10; render(); }
   });
   const chipInfoPanel = window.InstrumentLab.createChipInfoPanel({t,format:number});
+  const trainingPanel = window.InstrumentLab.createScopeTrainingPanel?.({getPractice:()=>state, getScope:()=>activeScopeController().getSettings(), t, onChange:render, onOpen:()=>selectedScope().panel.open(), onReset:()=>restorePractice(), onSelect:index=>{const next=window.InstrumentLab.scopeTraining.selectSection(state,index); if(next) applyPractice(next);}});
   let animationFrame = null, animationTime = null;
   function renderScopes() {
     selectedScope().panel.renderScreen($('scopeDisplay'), { idPrefix: 'mainScope', showMenus: false, showCursors: false });
@@ -81,7 +83,7 @@
         $('powerSupplyCH' + channel).textContent = `${number(settings.voltage)} V · ${t(settings.enabled ? 'outputOn' : 'outputOff')}`;
       }
     }
-    $('circuit').replaceChildren(...Object.entries(circuits).map(([id, item]) => new Option(t(item.titleKey), id, false, id === state.circuitId)));
+    $('circuit').replaceChildren(...Object.entries(circuits).sort(([a], [b]) => Number(b === defaultPractice) - Number(a === defaultPractice)).map(([id, item]) => new Option(t(item.titleKey), id, false, id === state.circuitId)));
     $('circuitTitle').textContent = t(circuit.titleKey);
     $('practiceDescription').textContent = t(circuit.descriptionKey || 'description');
     $('practiceInputLabel').textContent = t(circuit.inputLabelKey || 'inputChannel');
@@ -92,6 +94,9 @@
     $('diagram').innerHTML = circuit.diagram({ scopeModel: { ...selectedScope(), openLabel: t(selectedScope().labelKey) }, probes: state.probes, ...componentLabels }, t);
     renderScopes();
     syncAnimation();
+    trainingPanel?.render();
+    $('practiceFacts').hidden = Boolean(circuit.training);
+    if (circuit.training) return;
     const { tau, cutoff, delay, transition } = circuit.characteristics(state.parameters);
     $('factLabel1').textContent = t(delay !== undefined ? 'logicDelayLabel' : 'timeConstant');
     $('factLabel2').textContent = t(delay !== undefined ? 'logicTransitionLabel' : 'cutoff');
@@ -154,12 +159,19 @@
     $('diagram').querySelector(`[data-parameter="${editing}"]`)?.focus();
     editing = null;
   });
-  function restorePractice(circuitId = state.circuitId) {
+  function applyPractice(next) {
     scopeController.resetTransient();
     plusScopeController.resetTransient();
-    Object.assign(state, window.InstrumentLab.createPracticeState(circuitId));
+    delete state.training;
+    Object.assign(state, next);
     dg822Panel.reset();
     render();
+  }
+  function restorePractice(circuitId = state.circuitId) {
+    const next=circuitId===state.circuitId && state.training
+      ? window.InstrumentLab.scopeTraining.restartSection(state)
+      : window.InstrumentLab.createPracticeState(circuitId);
+    applyPractice(next);
   }
   $('resetCircuit').addEventListener('click', () => restorePractice());
   $('circuit').addEventListener('change', event => {
