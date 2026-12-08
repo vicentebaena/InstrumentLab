@@ -358,7 +358,7 @@
         const progress=practice.training, step=steps[progress.step];
         const observation=observations.find(item=>item.step===progress.step);
         view.check.textContent=t('trainingCheck');
-        view.observe.hidden=!observation || progress.complete;
+        view.observe.hidden=!observation || progress.complete || Boolean(progress[observation.flag]);
         if(observation) {
           view.observe.textContent=t(progress[observation.flag]?observation.recorded:observation.label);
           view.observe.disabled=Boolean(progress[observation.flag]);
@@ -409,19 +409,19 @@
       }
       $('trainingSections').setAttribute('aria-label',t('trainingSectionsLabel'));
       const completed=practice.training.complete;
-      $('trainingDCObserve').hidden=practice.training.step!==3 || completed;
+      $('trainingDCObserve').hidden=practice.training.step!==3 || completed || practice.training.dcObserved;
       $('trainingDCObserve').disabled=practice.training.dcObserved || !result.dcReady;
       $('trainingDCObserve').textContent=t(practice.training.dcObserved?'training4DCRecorded':'training4ObserveDC');
-      $('trainingPeriodObserve').hidden=practice.training.step!==4 || completed;
+      $('trainingPeriodObserve').hidden=practice.training.step!==4 || completed || practice.training.periodObserved;
       $('trainingPeriodObserve').disabled=practice.training.periodObserved || !result.periodReady;
       $('trainingPeriodObserve').textContent=t(practice.training.periodObserved?'training5PeriodRecorded':'training5ObservePeriod');
-      $('trainingHorizontalCentreObserve').hidden=practice.training.step!==5 || completed;
+      $('trainingHorizontalCentreObserve').hidden=practice.training.step!==5 || completed || practice.training.horizontalCenterObserved;
       $('trainingHorizontalCentreObserve').disabled=practice.training.horizontalCenterObserved || !result.horizontalCenterReady;
       $('trainingHorizontalCentreObserve').textContent=t(practice.training.horizontalCenterObserved?'training6CentreRecorded':'training6ObserveCentre');
-      $('trainingTriggerObserve').hidden=practice.training.step!==6 || completed;
+      $('trainingTriggerObserve').hidden=practice.training.step!==6 || completed || practice.training.triggerRisingObserved;
       $('trainingTriggerObserve').disabled=practice.training.triggerRisingObserved || !result.triggerRisingReady;
       $('trainingTriggerObserve').textContent=t(practice.training.triggerRisingObserved?'training7RisingRecorded':'training7ObserveRising');
-      $('trainingCursorPeriodObserve').hidden=practice.training.step!==7 || completed;
+      $('trainingCursorPeriodObserve').hidden=practice.training.step!==7 || completed || practice.training.cursorPeriodObserved;
       $('trainingCursorPeriodObserve').disabled=practice.training.cursorPeriodObserved || !result.cursorPeriodReady;
       $('trainingCursorPeriodObserve').textContent=t(practice.training.cursorPeriodObserved?'training8PeriodRecorded':'training8ObservePeriod');
       $('trainingSetup').textContent=t(completed?(step.ready||'trainingSetupReady'):result.setup?'trainingSetupPassed':result.reason||step.pending);

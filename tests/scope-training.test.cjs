@@ -588,12 +588,12 @@ for(const lang of ['es','en']) {
 console.log('Section 10: actual full recovery controls on both models, AC/source separation, optimal scales/centres/trigger and automatic readings, rejected shortcuts, questions, reset and truthful all-ten completion passed.');
 
 // Both instrument footers use the same lesson rules, with their own scope state.
-let windowPractice, windowPanel;
+let windowPractice, windowPanel, windowModel='oscilloscope';
 const windowViews=['oscilloscope','oscilloscopePlus'].map(model=>({
  root:element(model+'Training'),check:element(model+'TrainingCheck'),observe:element(model+'TrainingObserve'),feedback:element(model+'TrainingFeedback'),
  getScope:()=>windowPractice[model]
 }));
-windowPanel=app.createScopeTrainingPanel({getPractice:()=>windowPractice,getScope:()=>windowPractice.oscilloscope,t:k=>app.translations.es[k],onChange:()=>windowPanel.render(),onOpen(){},onReset(){},windowViews});
+windowPanel=app.createScopeTrainingPanel({getPractice:()=>windowPractice,getScope:()=>windowPractice[windowModel],t:k=>app.translations.es[k],onChange:()=>windowPanel.render(),onOpen(){},onReset(){},windowViews});
 for(const [index,view] of windowViews.entries()) {
  const model=index?'oscilloscopePlus':'oscilloscope';
  windowPractice=app.createPracticeState('scopeTraining');windowPanel.render();
@@ -630,3 +630,41 @@ for(const [index,view] of windowViews.entries()) {
  windowPractice=app.createPracticeState('rc');windowPanel.render();assert.equal(view.root.hidden,true);
 }
 console.log('Instrument lesson footers: both scopes, correct/incorrect settings and answers, completion, DC milestone recording/rejection, all observation actions, attempt reset and non-training hiding passed.');
+
+
+// A recorded intermediate target must disappear, including after the final check.
+const recordingCases=[
+ {section:3,id:'trainingDCObserve',flag:'dcObserved',prepare:s=>{},finish:s=>{s.channels[2].coupling='AC';s.channels[2].voltsPerDivision=.05;}},
+ {section:4,id:'trainingPeriodObserve',flag:'periodObserved',prepare:s=>{s.timePerDivision=.0001;},finish:s=>{s.timePerDivision=.0005;}},
+ {section:5,id:'trainingHorizontalCentreObserve',flag:'horizontalCenterObserved',prepare:s=>{s.horizontalPositionDivisions=0;},finish:s=>{s.horizontalPositionDivisions=-2;}},
+ {section:6,id:'trainingTriggerObserve',flag:'triggerRisingObserved',prepare:s=>{s.trigger={...s.trigger,source:2,level:0};},finish:s=>{s.trigger.slope='falling';}},
+ {section:7,id:'trainingCursorPeriodObserve',flag:'cursorPeriodObserved',prepare:s=>{s.cursorsEnabled=true;s.cursors={...s.cursors,mode:'Manual',type:'X',source:2,positionA:.5,positionB:11/12};},finish:s=>{s.cursors={...s.cursors,type:'Y',positionYA:.125,positionYB:.875};}}
+];
+for(const model of ['oscilloscope','oscilloscopePlus']) for(const surface of ['main','window']) for(const record of recordingCases) {
+ windowModel=model;
+ const view=windowViews[model==='oscilloscope'?0:1];
+ windowPractice=training.createSectionState(record.section);
+ record.prepare(windowPractice[model]);windowPanel.render();
+ assert.equal(element(record.id).hidden,false);
+ assert.equal(view.observe.hidden,false);
+ (surface==='main'?element(record.id):view.observe).listeners.click();
+ assert.equal(windowPractice.training[record.flag],true,`${model}/${surface}/${record.section}: record accepted`);
+ const assertNoRecording=()=>{
+  for(const item of recordingCases) assert.equal(element(item.id).hidden,true,`${model}/${surface}/${record.section}: no earlier recording should reappear (${item.id})`);
+  for(const item of windowViews) assert.equal(item.observe.hidden,true,'both scope windows hide the completed recording');
+ };
+ assertNoRecording();
+ record.finish(windowPractice[model]);
+ (surface==='main'?element('trainingCheck'):view.check).listeners.click();
+ assert.equal(windowPractice.training.complete,false,'missing answers cannot complete the section');assertNoRecording();
+ windowPractice.training.answers=Object.fromEntries(training.steps[record.section].questions.map(q=>[q.id,q.answer]));
+ (surface==='main'?element('trainingCheck'):view.check).listeners.click();
+ assert.equal(windowPractice.training.complete,true,'final setup and answers qualify');assertNoRecording();
+ view.check.listeners.click();assertNoRecording();
+ windowPractice=training.selectSection(windowPractice,0);
+ windowPractice=training.selectSection(windowPractice,record.section);windowPanel.render();assertNoRecording();
+ windowPractice=training.restartSection(windowPractice);windowPanel.render();
+ assert.equal(element(record.id).hidden,false,'only repeating the section restores its initial recording');
+ assert.equal(view.observe.hidden,false);
+}
+console.log('Recording sequence: all five staged sections, both scopes, main/window registration, final checks with missing/correct answers, repeated checks, saved revisits and explicit repeat passed.');
