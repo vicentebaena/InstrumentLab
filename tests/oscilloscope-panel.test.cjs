@@ -17,6 +17,7 @@ for (const file of ['circuits.js','signal-models.js','generator-output.js', 'osc
 const app = context.window.InstrumentLab;
 let settings = app.oscilloscope.createState(), language = 'en', autoCalls = 0;
 const panels = [];
+const openedProbes = [];
 const notify = () => panels.forEach(panel => panel.render());
 const controller = app.createOscilloscopeController({
   getSettings: () => settings, setSettings: value => { settings = value; }, onChange: notify,
@@ -48,11 +49,20 @@ const makePanel = (idPrefix, horizontalDivisions, footerScales, cellWidth, compl
     return `<section id="lcd"><div id="plot">${elements.screen.innerHTML}</div><aside id="channelMenu" aria-labelledby="channelTitle" ${elements.menu.hidden ? 'hidden' : ''}><h3 id="channelTitle">${elements.menuTitle.textContent}</h3></aside></section>`;
   } };
   let opens = 0;
-  const panel = app.createOscilloscopePanel({ elements, controller, t: key => app.translations[language][key], display: { idPrefix, horizontalDivisions, footerScales, cellWidth }, openWindow: () => opens++ });
+  const panel = app.createOscilloscopePanel({ elements, controller, t: key => app.translations[language][key], display: { idPrefix, horizontalDivisions, footerScales, cellWidth }, openWindow: () => opens++, onOpenProbe: (channel, trigger) => openedProbes.push({ channel, trigger }) });
   panels.push(panel); panel.render();
   return { panel, elements, opens: () => opens };
 };
 const a = makePanel('first-model', 12, true, 40), b = makePanel('another-model', 10, false, 56.8);
+const beforeProbeOpen = JSON.stringify(settings);
+a.elements.probeConnectors[1].fire('click');
+b.elements.probeConnectors[2].fire('keydown', { key: 'Enter' });
+a.elements.probeConnectors[2].fire('keydown', { key: ' ' });
+assert.deepEqual(openedProbes.map(item => item.channel), [1, 2, 2]);
+assert.equal(openedProbes[1].trigger, b.elements.probeConnectors[2]);
+assert.equal(a.elements.probeConnectors[1].attributes.role, 'button');
+assert.equal(a.elements.probeConnectors[1].attributes['aria-label'], 'Open CH1 probe');
+assert.equal(JSON.stringify(settings), beforeProbeOpen, 'opening a physical probe does not change scope settings');
 assert.ok(a.elements.screen.innerHTML.includes('Time 200.0us'));
 assert.ok(b.elements.screen.innerHTML.includes('H 200.0us/div'));
 assert.ok(a.elements.screen.innerHTML.includes('viewBox="0 0 552 420"'));

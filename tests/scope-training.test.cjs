@@ -25,8 +25,10 @@ practice.generator.output1Enabled=false;scope=configured;assert.equal(training.e
 let language='es',changes=0,opens=0;
 const panel=app.createScopeTrainingPanel({getPractice:()=>practice,getScope:()=>scope,t:k=>app.translations[language][k],onChange(){changes++;panel.render();},onOpen(){opens++;},onReset(){practice=app.createPracticeState('scopeTraining');scope=practice.oscilloscopePlus;panel.render();}});
 panel.render();assert.equal(element('trainingSuccess').hidden,true,'no congratulations before checking');
-assert.equal(element('trainingSetup').dataset.ready,'false');
-assert.equal(element('trainingSetup').textContent,app.translations.es.trainingQuestionsPending);
+assert.equal(element('trainingSetup').dataset.ready,'true');
+assert.equal(element('trainingSetup').textContent,app.translations.es.trainingSetupPassed);
+assert.equal(element('trainingPending').hidden,false);
+assert.equal(element('trainingPending').textContent,app.translations.es.trainingCheckPending);
 practice.training.answers={};element('trainingCheck').listeners.click();assert.equal(element('trainingFeedback').textContent,app.translations.es.trainingMissing);
 const answer=(id,value)=>element('trainingQuestions').listeners.change({target:{closest:()=>({dataset:{trainingAnswer:id},value})}});
 answer('channel','ch1');answer('disable','source');element('trainingCheck').listeners.click();assert.equal(element('trainingFeedback').textContent,app.translations.es.trainingFeedbackChannel);
@@ -44,7 +46,7 @@ assert.equal(app.createPracticeState('scopeTraining').training.answers.channel,u
 for(const lang of ['es','en']){const svg=circuit.diagram({scopeModel:{id:'ds1104zplus',image:'scope',openLabel:'Scope'}},k=>app.translations[lang][k]);assert.ok(!/undefined|NaN|Infinity/.test(svg));assert.ok(svg.includes('data-probe="2"'));assert.ok(svg.includes('probe-ground-lead'));assert.ok(!svg.includes('data-probe="1"'));}
 for(const id of ['ds1104zplus','ds1102e']) {
  const svg=circuit.diagram({scopeModel:{id,image:'scope',openLabel:'Scope'},probes:{2:10}},k=>app.translations.es[k]);
- assert.ok(svg.includes('X10'));assert.ok(svg.includes(id==='ds1104zplus'?'M745 246V310':'M690 244V310'));
+ assert.ok(svg.includes('X10'));assert.ok(svg.includes(id==='ds1104zplus'?'M745 246V310':'M736 244V310'));
 }
 const probePractice=app.createPracticeState('scopeTraining'), probeState=app.oscilloscope.pressChannel(probePractice.oscilloscopePlus,2);
 const before=app.oscilloscope.createSignals(circuit,{},probePractice.generator,probeState,{2:1}).idealSample(.00025,2);
@@ -584,3 +586,47 @@ for(const lang of ['es','en']) {
  for(const key of keys) assert.ok(app.translations[lang][key],`${lang}: ${key}`);
 }
 console.log('Section 10: actual full recovery controls on both models, AC/source separation, optimal scales/centres/trigger and automatic readings, rejected shortcuts, questions, reset and truthful all-ten completion passed.');
+
+// Both instrument footers use the same lesson rules, with their own scope state.
+let windowPractice, windowPanel;
+const windowViews=['oscilloscope','oscilloscopePlus'].map(model=>({
+ root:element(model+'Training'),check:element(model+'TrainingCheck'),observe:element(model+'TrainingObserve'),feedback:element(model+'TrainingFeedback'),
+ getScope:()=>windowPractice[model]
+}));
+windowPanel=app.createScopeTrainingPanel({getPractice:()=>windowPractice,getScope:()=>windowPractice.oscilloscope,t:k=>app.translations.es[k],onChange:()=>windowPanel.render(),onOpen(){},onReset(){},windowViews});
+for(const [index,view] of windowViews.entries()) {
+ const model=index?'oscilloscopePlus':'oscilloscope';
+ windowPractice=app.createPracticeState('scopeTraining');windowPanel.render();
+ assert.equal(view.root.hidden,false);
+ view.check.listeners.click();
+ assert.equal(view.feedback.dataset.result,'incorrect');
+ assert.equal(windowPractice.training.complete,false);
+ windowPractice[model]=app.oscilloscope.pressChannel(windowPractice[model],2);
+ windowPanel.render();
+ assert.equal(view.feedback.dataset.result,'correct');
+ assert.ok(view.feedback.textContent.includes(app.translations.es.trainingMissing),'correct setup still requires answers');
+ assert.equal(windowPractice.training.complete,false);
+ windowPractice.training.answers={channel:'ch1',disable:'hide'};view.check.listeners.click();
+ assert.equal(view.feedback.dataset.result,'incorrect');
+ windowPractice.training.answers.channel='ch2';view.check.listeners.click();
+ assert.equal(windowPractice.training.complete,true);
+ assert.equal(view.feedback.dataset.result,'correct');
+ assert.ok(view.feedback.textContent.includes(app.translations.es.trainingCongratulations));
+ windowPractice=training.createSectionState(3);windowPanel.render();
+ assert.equal(view.feedback.textContent,'','new attempt clears the previous result');
+ assert.equal(view.observe.hidden,false);
+ windowPractice[model].channels[2].coupling='AC';view.observe.listeners.click();
+ assert.equal(windowPractice.training.dcObserved,false);
+ assert.equal(view.feedback.dataset.result,'incorrect');
+ windowPractice[model].channels[2].coupling='DC';view.observe.listeners.click();
+ assert.equal(windowPractice.training.dcObserved,true);
+ assert.equal(view.feedback.dataset.result,'correct');
+ assert.equal(view.feedback.textContent,app.translations.es.training4DCRecorded);
+ assert.equal(view.observe.disabled,true);
+ for(const [section,label] of [[4,'training5ObservePeriod'],[5,'training6ObserveCentre'],[6,'training7ObserveRising'],[7,'training8ObservePeriod']]) {
+  windowPractice=training.createSectionState(section);windowPanel.render();
+  assert.equal(view.observe.textContent,app.translations.es[label]);
+ }
+ windowPractice=app.createPracticeState('rc');windowPanel.render();assert.equal(view.root.hidden,true);
+}
+console.log('Instrument lesson footers: both scopes, correct/incorrect settings and answers, completion, DC milestone recording/rejection, all observation actions, attempt reset and non-training hiding passed.');

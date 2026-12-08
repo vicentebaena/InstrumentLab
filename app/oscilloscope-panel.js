@@ -1,9 +1,34 @@
 'use strict';
+// Shared physical probe interaction; adapters provide only their connector elements.
+window.InstrumentLab.createOscilloscopeProbeConnections = ({ connectors, controller, t, onOpenProbe = () => {} }) => {
+  for (const [channel, connector] of Object.entries(connectors)) {
+    connector.src = window.InstrumentLabImages?.probeConnector;
+    connector.setAttribute('role', 'button');
+    connector.setAttribute('tabindex', '0');
+    connector.setAttribute('aria-haspopup', 'dialog');
+    const open = () => { if (controller.getConnections()[channel]) onOpenProbe(Number(channel), connector); };
+    connector.addEventListener('click', open);
+    connector.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+    });
+  }
+  return {
+    render() {
+      const connections = controller.getConnections();
+      for (const [channel, connector] of Object.entries(connectors)) {
+        connector.hidden = !connections[channel];
+        connector.alt = t('scopeProbeConnected').replace('{channel}', channel);
+        connector.setAttribute('aria-label', t('openProbe').replace('{channel}', channel));
+      }
+    }
+  };
+};
 // Reusable front-panel bindings and channel-menu presentation, independent of DOM IDs/model.
-window.InstrumentLab.createOscilloscopePanel = ({ elements, controller, display, t, openWindow }) => {
+window.InstrumentLab.createOscilloscopePanel = ({ elements, controller, display, t, openWindow, onOpenProbe }) => {
   const { getSettings, actions } = controller;
   const { auto, measure, cursorsButton, cursorsMenu, cursorTypeButton, cursorTypeValue, cursorSelections = {}, runStop, menuToggle, channelButtons, scale, timeScale, position, horizontalPosition, screen, screenRoot, menu, menuTitle, triggerButton, triggerMenu, triggerLevel, triggerMidpoint, submenuViews = {}, submenuIndicator, selectionKnob, probeConnectors = {} } = elements;
   const scope = window.InstrumentLab.oscilloscope;
+  const probes = window.InstrumentLab.createOscilloscopeProbeConnections({ connectors: probeConnectors, controller, t, onOpenProbe });
   auto.addEventListener('click', actions.auto);
   measure?.button.addEventListener('click', actions.measure);
   measure?.sourceButton.addEventListener('click', actions.measureSource);
@@ -45,11 +70,7 @@ window.InstrumentLab.createOscilloscopePanel = ({ elements, controller, display,
       runStop.setAttribute('aria-pressed', String(stopped));
       runStop.setAttribute('aria-label', t(stopped ? 'scopeResume' : 'scopeStop'));
     }
-    const connections = controller.getConnections();
-    for (const [channel, connector] of Object.entries(probeConnectors)) {
-      connector.hidden = !connections[channel];
-      connector.alt = t('scopeProbeConnected').replace('{channel}', channel);
-    }
+    probes.render();
     for (const [channel, button] of Object.entries(channelButtons)) {
       const selected = settings.selectedChannel === Number(channel);
       const visible = settings.channels[channel].visible;

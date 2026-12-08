@@ -71,13 +71,15 @@ window.InstrumentLab.DS1104ZPlusPanel = {
     const caption = parameter => ({ DelayRise: 'Delay↗<br>1→2', DelayFall: 'Delay↘<br>1→2', PhaseRise: 'Phase↗<br>1→2', PhaseFall: 'Phase↘<br>1→2' }[parameter] ?? parameter);
     return `<aside class="ds1104zplus-voltage-menu" style="color:${color}" aria-label="${temporal ? 'Horizontal' : 'Vertical'} measurements"><header>${temporal ? 'Horizontal' : 'Vertical'}</header><div class="ds1104zplus-voltage-entries">${Array.from({length:6}, (_,slot) => entries[slot] ? `<div data-${temporal ? 'time' : 'voltage'}-measurement="${entries[slot]}" data-label-lines="${/^(Delay|Phase)/.test(entries[slot]) ? 2 : 1}"><span class="ds1104zplus-voltage-icon">${icon(entries[slot])}</span><span>${caption(entries[slot])}</span></div>` : '<div aria-hidden="true"></div>').join('')}</div><svg class="ds1104zplus-measure-page-dots" style="--group-count:${groupCount}" viewBox="0 0 8 ${groupCount * 8}" aria-hidden="true">${Array.from({length:groupCount}, (_,index) => `<circle data-measurement-group="${index}" data-active="${settings.oneKey.page === index}" cx="4" cy="${4 + index * 8}" r="${settings.oneKey.page === index ? 2.7 : 1.4}"/>`).join('')}</svg></aside>`;
   },
-  create({ controller, t }) {
+  create({ controller, t, onOpenProbe }) {
     const $ = id => document.getElementById(id);
     const frame = window.InstrumentLab.createInstrumentWindow({
       dialogId: 'ds1104zplusDialog', handleId: 'ds1104zplusWindowBar', closeId: 'ds1104zplusClose',
       triggerSelector: '[data-instrument="ds1104zplus"]'
     });
     $('ds1104zplusFaceplate').src = window.InstrumentLabImages.ds1104zplus;
+    const probeConnectors = Object.fromEntries([1, 2].map(channel => [channel, $(`ds1104zplusProbeConnector${channel}`)]));
+    const probes = window.InstrumentLab.createOscilloscopeProbeConnections({ connectors: probeConnectors, controller, t, onOpenProbe });
     const scope = window.InstrumentLab.oscilloscope;
     const buttons = Object.fromEntries([1, 2, 3, 4].map(channel => [channel, $(`ds1104zplusCH${channel}`)]));
     for (const [channel, button] of Object.entries(buttons)) {
@@ -190,6 +192,7 @@ window.InstrumentLab.DS1104ZPlusPanel = {
     };
     const render = () => {
       const settings = controller.getSettings();
+      probes.render();
       runStop.setAttribute('aria-pressed', String(settings.acquisitionRunning === false));
       runStop.setAttribute('aria-label', t(settings.acquisitionRunning === false ? 'scopeResume' : 'scopeStop'));
       for (const [channel, button] of Object.entries(buttons)) {

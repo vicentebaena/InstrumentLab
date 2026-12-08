@@ -18,7 +18,7 @@ const element = id => {
 let opens = 0;
 let triggerTimer = null, triggerDelay = null;
 const context = vm.createContext({ window: { InstrumentLabImages: { ds1104zplus: 'data:image/svg+xml,test' }, setTimeout(callback, delay) { triggerTimer = callback; triggerDelay = delay; return 1; }, clearTimeout() { triggerTimer = null; } }, document: { getElementById: element } });
-for (const name of ['circuits.js','signal-models.js','generator-output.js','oscilloscope.js','oscilloscope-controller.js','translations.js','instrument-controls.js','ds1104z-plus-panel.js']) {
+for (const name of ['circuits.js','signal-models.js','generator-output.js','scope-training.js','oscilloscope.js','oscilloscope-controller.js','translations.js','instrument-controls.js','oscilloscope-panel.js','ds1104z-plus-panel.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../app', name), 'utf8'), context);
 }
 const app = context.window.InstrumentLab;
@@ -29,7 +29,7 @@ let practice = idealPractice();
 let panel;
 const controller = app.createOscilloscopeController({
   getSettings: () => practice.oscilloscopePlus, setSettings: state => { practice.oscilloscopePlus = state; },
-  getExperiment: () => ({ circuit: app.circuits.rc, parameters: practice.parameters, generator: practice.generator, probes: practice.probes }),
+  getExperiment: () => ({ circuit: app.circuits[practice.circuitId], parameters: practice.parameters, generator: practice.generator, probes: practice.probes }),
   t: key => app.translations.en[key], format: String, onChange() { panel?.render(); }, onAuto() { practice = idealPractice(); }
 });
 const adapter = context.window.InstrumentLab.DS1104ZPlusPanel;
@@ -37,9 +37,23 @@ const g = adapter.geometry;
 assert.equal(g.columns, 12); assert.equal(g.rows, 8);
 assert.equal(g.width - g.left - g.columns * g.cell, 140);
 assert.ok(g.width - g.left - g.columns * g.cell > g.left);
-panel = adapter.create({ controller, t: () => 'Grid preview' });
+const openedProbes = [];
+panel = adapter.create({ controller, t: () => 'Grid preview', onOpenProbe: channel => openedProbes.push(channel) });
 panel.open();
 assert.equal(opens, 1);
+assert.equal(element('ds1104zplusProbeConnector1').hidden, false, 'RC connects CH1');
+assert.equal(element('ds1104zplusProbeConnector2').hidden, false, 'RC connects CH2');
+const rcPractice = practice;
+practice = app.createPracticeState('scopeTraining');
+panel.render();
+assert.equal(element('ds1104zplusProbeConnector1').hidden, true, 'training leaves CH1 unplugged');
+assert.equal(element('ds1104zplusProbeConnector2').hidden, false, 'training connects CH2 even while its trace is disabled');
+element('ds1104zplusProbeConnector1').click();
+element('ds1104zplusProbeConnector2').click();
+element('ds1104zplusProbeConnector2').fire('keydown', { key: 'Enter' });
+assert.deepEqual(openedProbes, [2, 2], 'only connected probes open, independent of channel visibility');
+practice = rcPractice;
+panel.render();
 const markup = element('ds1104zplusScreen').innerHTML;
 assert.equal((markup.match(/data-grid-column=/g) || []).length, 13);
 assert.equal((markup.match(/data-grid-row=/g) || []).length, 9);

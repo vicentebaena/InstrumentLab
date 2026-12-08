@@ -17,14 +17,15 @@
     getExperiment: () => ({ circuit: circuits[state.circuitId], parameters: state.parameters, generator: state.generator, probes: state.probes }),
     t, format: number, onChange: render, onAuto: () => restorePractice()
   });
-  const rigolScopePanel = window.InstrumentLab.DS1102EPanel.create({ controller: scopeController, t });
+  const onOpenProbe = (channel, trigger) => probePanel.open(channel, trigger);
+  const rigolScopePanel = window.InstrumentLab.DS1102EPanel.create({ controller: scopeController, t, onOpenProbe });
   const plusScopeController = window.InstrumentLab.createOscilloscopeController({
     getSettings: () => state.oscilloscopePlus,
     setSettings: settings => { state.oscilloscopePlus = settings; },
     getExperiment: () => ({ circuit: circuits[state.circuitId], parameters: state.parameters, generator: state.generator, probes: state.probes }),
     t, format: number, onChange: render, onAuto: () => restorePractice()
   });
-  const ds1104zPlusPanel = window.InstrumentLab.DS1104ZPlusPanel.create({ controller: plusScopeController, t });
+  const ds1104zPlusPanel = window.InstrumentLab.DS1104ZPlusPanel.create({ controller: plusScopeController, t, onOpenProbe });
   let selectedScopeModel = circuits[defaultPractice].preferredScope || 'ds1102e';
   const scopeModels = {
     ds1102e: { id: 'ds1102e', name: 'Rigol DS1102E', image: window.InstrumentLabImages.scope, labelKey: 'openRigolScope', dialogId: 'ds1102eDialog', panel: rigolScopePanel },
@@ -37,7 +38,11 @@
     onToggle: channel => { state.probes[channel] = state.probes[channel] === 10 ? 1 : 10; render(); }
   });
   const chipInfoPanel = window.InstrumentLab.createChipInfoPanel({t,format:number});
-  const trainingPanel = window.InstrumentLab.createScopeTrainingPanel?.({getPractice:()=>state, getScope:()=>activeScopeController().getSettings(), t, onChange:render, onOpen:()=>selectedScope().panel.open(), onReset:()=>restorePractice(), onSelect:index=>{const next=window.InstrumentLab.scopeTraining.selectSection(state,index); if(next) applyPractice(next);}});
+  const trainingPanel = window.InstrumentLab.createScopeTrainingPanel?.({getPractice:()=>state, getScope:()=>activeScopeController().getSettings(), t, onChange:render, onOpen:()=>selectedScope().panel.open(), onReset:()=>restorePractice(), onSelect:index=>{const next=window.InstrumentLab.scopeTraining.selectSection(state,index); if(next) applyPractice(next);},
+    windowViews:[['ds1102e',scopeController],['ds1104zplus',plusScopeController]].map(([id,controller])=>({
+      root:$(id+'Training'),check:$(id+'TrainingCheck'),observe:$(id+'TrainingObserve'),feedback:$(id+'TrainingFeedback'),getScope:()=>controller.getSettings()
+    }))
+  });
   let animationFrame = null, animationTime = null;
   function renderScopes() {
     selectedScope().panel.renderScreen($('scopeDisplay'), { idPrefix: 'mainScope', showMenus: false, showCursors: false });

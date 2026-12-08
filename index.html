@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>InstrumentLab</title>
-  <link rel="stylesheet" href="app/styles.css?v=20261205-16">
+  <link rel="stylesheet" href="app/styles.css?v=20261208-4">
   <link rel="stylesheet" href="app/dg822-panel.css?v=20261205-16">
-  <link rel="stylesheet" href="app/ds1102e-panel.css?v=20261205-16">
+  <link rel="stylesheet" href="app/ds1102e-panel.css?v=20261208-2">
   <script defer src="assets/instruments/images.js?v=20261205-16"></script>
   <script defer src="assets/instruments/ds1104z-plus.js?v=20261205-16"></script>
   <script defer src="assets/instruments/dp832.js?v=20261205-16"></script>
-  <link rel="stylesheet" href="app/ds1104z-plus-panel.css?v=20261205-16">
+  <link rel="stylesheet" href="app/ds1104z-plus-panel.css?v=20261208-2">
   <script defer src="assets/instruments/probe-connector.js?v=20261205-16"></script>
   <script defer src="assets/instruments/probe-body.js?v=20261205-16"></script>
   <link rel="stylesheet" href="app/probe-panel.css?v=20261205-16">
@@ -20,22 +20,22 @@
   <script defer src="app/breadboard.js?v=20261205-16"></script>
   <script defer src="app/logic.js?v=20261205-16"></script>
   <script defer src="app/logic-practice.js?v=20261205-16"></script>
-  <script defer src="app/scope-training.js?v=20261205-16"></script>
-  <script defer src="app/translations.js?v=20261205-16"></script>
+  <script defer src="app/scope-training.js?v=20261208-4"></script>
+  <script defer src="app/translations.js?v=20261208-4"></script>
   <script defer src="app/oscilloscope.js?v=20261205-16"></script>
   <script defer src="app/instrument-window.js?v=20261205-16"></script>
   <script defer src="app/instrument-controls.js?v=20261205-16"></script>
   <script defer src="app/oscilloscope-controller.js?v=20261205-16"></script>
-  <script defer src="app/oscilloscope-panel.js?v=20261205-16"></script>
+  <script defer src="app/oscilloscope-panel.js?v=20261208-2"></script>
   <script defer src="app/generator.js?v=20261205-16"></script>
   <script defer src="app/generator-controller.js?v=20261205-16"></script>
   <script defer src="app/generator-panel.js?v=20261205-16"></script>
   <script defer src="app/dg822-panel.js?v=20261205-16"></script>
-  <script defer src="app/ds1102e-panel.js?v=20261205-16"></script>
-  <script defer src="app/ds1104z-plus-panel.js?v=20261205-16"></script>
-  <script defer src="app/probe-panel.js?v=20261205-16"></script>
+  <script defer src="app/ds1102e-panel.js?v=20261208-2"></script>
+  <script defer src="app/ds1104z-plus-panel.js?v=20261208-2"></script>
+  <script defer src="app/probe-panel.js?v=20261208-2"></script>
   <script defer src="app/chip-info.js?v=20261205-16"></script>
-  <script defer src="app/main.js?v=20261205-16"></script>
+  <script defer src="app/main.js?v=20261208-3"></script>
 </head>
 <body>
 <main class="workspace">
@@ -65,6 +65,7 @@
     <p id="trainingTask"></p>
     <p id="trainingObjective"></p>
     <p id="trainingSetup" class="training-setup" role="status" aria-live="polite"></p>
+    <p id="trainingPending" class="training-pending" role="status" aria-live="polite" hidden></p>
     <button id="trainingOpen" type="button" data-i18n="trainingOpen"></button>
     <button id="trainingDCObserve" type="button" hidden></button>
     <button id="trainingPeriodObserve" type="button" hidden></button>
@@ -312,6 +313,10 @@
       </section>
     </div>
   </div>
+  <section id="ds1102eTraining" class="scope-training-controls" hidden>
+    <div class="scope-training-actions"><button id="ds1102eTrainingObserve" type="button" hidden></button><button id="ds1102eTrainingCheck" type="button"></button></div>
+    <p id="ds1102eTrainingFeedback" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
 </dialog>
 <dialog id="ds1104zplusDialog" class="ds1104zplus-dialog" aria-labelledby="ds1104zplusTitle">
   <header id="ds1104zplusWindowBar" class="dg822-window-bar">
@@ -320,6 +325,8 @@
   </header>
   <div class="ds1104zplus-body"><div class="ds1104zplus-front">
     <img id="ds1104zplusFaceplate" width="1738" height="905" alt="" aria-hidden="true" draggable="false">
+    <img id="ds1104zplusProbeConnector1" class="ds1104zplus-probe-connector ds1104zplus-probe-connector-one" alt="" draggable="false" hidden>
+    <img id="ds1104zplusProbeConnector2" class="ds1104zplus-probe-connector ds1104zplus-probe-connector-two" alt="" draggable="false" hidden>
     <button id="ds1104zplusOneKeyMenuKey" class="ds1104zplus-one-key-menu-key" type="button" aria-label="MENU: Vertical / Horizontal"></button>
     <button id="ds1104zplusMeasurement1Key" class="ds1104zplus-measurement-key ds1104zplus-measurement-1" type="button" aria-label="Voltage measurement 1"></button>
     <button id="ds1104zplusMeasurement2Key" class="ds1104zplus-measurement-key ds1104zplus-measurement-2" type="button" aria-label="Voltage measurement 2"></button>
@@ -356,6 +363,10 @@
     <svg id="ds1104zplusSelectionIndicator" class="ds1104zplus-selection-indicator" data-active="false" viewBox="0 0 32 32" aria-hidden="true"><path d="M24 10a10 10 0 1 0 1 11M19 5l6 5-7 3"/></svg>
     <section id="ds1104zplusScreen" class="ds1104zplus-screen"></section>
   </div></div>
+  <section id="ds1104zplusTraining" class="scope-training-controls" hidden>
+    <div class="scope-training-actions"><button id="ds1104zplusTrainingObserve" type="button" hidden></button><button id="ds1104zplusTrainingCheck" type="button"></button></div>
+    <p id="ds1104zplusTrainingFeedback" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
 </dialog>
 <dialog id="chipInfoDialog" aria-labelledby="chipInfoTitle">
   <header class="chip-info-header"><div><p class="eyebrow" id="chipInfoEyebrow"></p><h2 id="chipInfoTitle"></h2></div><button id="chipInfoClose" type="button"></button></header>

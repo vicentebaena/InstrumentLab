@@ -1,7 +1,7 @@
 'use strict';
 // DS1102E adapter: photograph, DOM mapping, window and screen geometry only.
 window.InstrumentLab.DS1102EPanel = {
-  create({ controller, t }) {
+  create({ controller, t, onOpenProbe }) {
     const $ = id => document.getElementById(id);
     const slopePaths = { rising: 'M4 24h14V5h17M12 11l6-6 6 6', falling: 'M4 5h14v19h17M12 18l6 6 6-6' };
     const voltageNames = window.InstrumentLab.oscilloscope.submenus.measureVoltage.options;
@@ -27,13 +27,12 @@ window.InstrumentLab.DS1102EPanel = {
     };
     $('ds1102eTimeOptions').innerHTML = timeNames.map((name, index) => `<div id="ds1102eTime${index}" class="ds1102e-measurement-option">${timeIcon(name)}<span>${window.InstrumentLab.oscilloscope.timeMeasurementLabel(name)}</span></div>`).join('');
     $('ds1102eFaceplate').src = window.InstrumentLabImages.scope;
-    for (const channel of [1, 2]) $(`ds1102eProbeConnector${channel}`).src = window.InstrumentLabImages.probeConnector;
     const frame = window.InstrumentLab.createInstrumentWindow({
       dialogId: 'ds1102eDialog', handleId: 'ds1102eWindowBar', closeId: 'ds1102eClose',
       triggerSelector: '[data-instrument="ds1102e"]'
     });
     return window.InstrumentLab.createOscilloscopePanel({
-      controller, t, openWindow: () => frame.open(),
+      controller, t, onOpenProbe, openWindow: () => frame.open(),
       display: { idPrefix: 'ds1102e', horizontalDivisions: 12, footerScales: true, cellWidth: 40, menuWidthRatio: 0.21 },
       elements: {
         measure: { clearButton: $('ds1102eMeasureClearKey'), allButton: $('ds1102eMeasureAllKey'), allValue: $('ds1102eMeasureAllValue'), button: $('ds1102eMeasure'), menu: $('ds1102eMeasureMenu'), sourceButton: $('ds1102eMeasureSourceKey'), sourceValue: $('ds1102eMeasureSourceValue') },

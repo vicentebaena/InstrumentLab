@@ -299,7 +299,8 @@
     triggerCrossing(parameters,generator,channel,level,slope){return channel===2 ? app.generatorOutput(generator).crossing(level,slope) : null;},
     diagram({scopeModel,probes={}},t){
       const scopeOffset=scopeModel.id==='ds1104zplus'?45:0;
-      const port=scopeModel.id==='ds1104zplus'?[700+scopeOffset,246]:[690,244];
+      // CH2 BNC centres, mapped through each thumbnail's contain scaling.
+      const port=scopeModel.id==='ds1104zplus'?[700+scopeOffset,246]:[736,244];
       return `<svg class="scope-training-diagram" data-scope-model="${scopeModel.id}" viewBox="0 -75 940 580" role="group" aria-labelledby="trainingDiagramTitle" font-family="system-ui,sans-serif">
         <title id="trainingDiagramTitle">${t('trainingWiring')}</title>
         <g fill="#48d6c8" text-anchor="middle" font-size="24"><text x="235" y="-12">${t('generator')}</text><text id="scopeModelLabel" x="${620+scopeOffset}" y="-52">${t('scope')}</text></g>
@@ -323,14 +324,66 @@
       </svg>`;
     }
   };
-  app.createScopeTrainingPanel = ({getPractice,getScope,t,onChange,onOpen,onReset,onSelect}) => {
+  app.createScopeTrainingPanel = ({getPractice,getScope,t,onChange,onOpen,onReset,onSelect,windowViews=[]}) => {
     const $=id=>document.getElementById(id);
     const panel=$('scopeTrainingPanel');
+    const observations = [
+      {step:3,id:'trainingDCObserve',flag:'dcObserved',method:'observeDC',label:'training4ObserveDC',recorded:'training4DCRecorded'},
+      {step:4,id:'trainingPeriodObserve',flag:'periodObserved',method:'observePeriod',label:'training5ObservePeriod',recorded:'training5PeriodRecorded'},
+      {step:5,id:'trainingHorizontalCentreObserve',flag:'horizontalCenterObserved',method:'observeHorizontalCenter',label:'training6ObserveCentre',recorded:'training6CentreRecorded'},
+      {step:6,id:'trainingTriggerObserve',flag:'triggerRisingObserved',method:'observeTriggerRising',label:'training7ObserveRising',recorded:'training7RisingRecorded'},
+      {step:7,id:'trainingCursorPeriodObserve',flag:'cursorPeriodObserved',method:'observeCursorPeriod',label:'training8ObservePeriod',recorded:'training8PeriodRecorded'}
+    ];
+    for(const view of windowViews) {
+      view.check.addEventListener('click',()=>{
+        const practice=getPractice();
+        if(!practice.training) return;
+        practice.training.checked=true;
+        if(app.scopeTraining.evaluate(practice,view.getScope()).complete) practice.training.complete=true;
+        view.attempt=practice.training;view.action='check';onChange();
+      });
+      view.observe.addEventListener('click',()=>{
+        const practice=getPractice(), observation=observations.find(item=>item.step===practice.training?.step);
+        if(!observation) return;
+        const recorded=app.scopeTraining[observation.method](practice,view.getScope());
+        view.attempt=practice.training;view.action=recorded?observation.recorded:'notReady';onChange();
+      });
+    }
+    function renderWindows(practice) {
+      for(const view of windowViews) {
+        view.root.hidden=!practice.training;
+        if(view.attempt!==practice.training) {view.attempt=practice.training;view.action=null;}
+        view.feedback.textContent='';view.feedback.dataset.result='';
+        if(!practice.training) continue;
+        const progress=practice.training, step=steps[progress.step];
+        const observation=observations.find(item=>item.step===progress.step);
+        view.check.textContent=t('trainingCheck');
+        view.observe.hidden=!observation || progress.complete;
+        if(observation) {
+          view.observe.textContent=t(progress[observation.flag]?observation.recorded:observation.label);
+          view.observe.disabled=Boolean(progress[observation.flag]);
+        }
+        if(!view.action) continue;
+        const result=app.scopeTraining.evaluate(practice,view.getScope());
+        let feedback, valid=false;
+        if(progress.complete) {valid=true;feedback=t(step.congratulations)+' '+t(step.success);}
+        else if(view.action!=='check' && view.action!=='notReady') {valid=true;feedback=t(view.action);}
+        else if(view.action==='notReady') feedback=t('trainingWindowNotReady')+' '+t(result.reason||step.pending);
+        else if(!result.setup) feedback=t('trainingWindowIncorrect')+' '+t(result.reason||step.pending);
+        else {
+          const missing=step.questions.some(q=>!progress.answers[q.id]);
+          const wrong=step.questions.find(q=>progress.answers[q.id] && progress.answers[q.id]!==q.answer);
+          valid=!wrong;
+          feedback=t('trainingWindowSetupCorrect')+' '+t(wrong?wrong.feedback:missing?'trainingMissing':'trainingQuestionsPending');
+        }
+        view.feedback.textContent=feedback;view.feedback.dataset.result=valid?'correct':'incorrect';
+      }
+    }
     let lastQuestions;
     function render() {
       const practice=getPractice();
       panel.hidden=!practice.training;
-      if(!practice.training) return;
+      if(!practice.training) {renderWindows(practice);return;}
       const step=steps[practice.training.step], questions=step.questions;
       $('trainingProgress').textContent=t('trainingProgress').replace('{section}',practice.training.step+1);
       for(const [id,key] of [['trainingHeading',step.title],['trainingTask',step.task],['trainingObjective',step.objective],['trainingCongratulations',step.congratulations],['trainingSuccessText',step.success]]) $(id).textContent=t(key);
@@ -371,8 +424,12 @@
       $('trainingCursorPeriodObserve').hidden=practice.training.step!==7 || completed;
       $('trainingCursorPeriodObserve').disabled=practice.training.cursorPeriodObserved || !result.cursorPeriodReady;
       $('trainingCursorPeriodObserve').textContent=t(practice.training.cursorPeriodObserved?'training8PeriodRecorded':'training8ObservePeriod');
-      $('trainingSetup').textContent=t(completed?(step.ready||'trainingSetupReady'):result.setup?'trainingQuestionsPending':result.reason||step.pending);
-      $('trainingSetup').dataset.ready=String(completed);
+      $('trainingSetup').textContent=t(completed?(step.ready||'trainingSetupReady'):result.setup?'trainingSetupPassed':result.reason||step.pending);
+      $('trainingSetup').dataset.ready=String(completed || result.setup);
+      $('trainingPending').hidden=completed || !result.setup;
+      const missingAnswers=questions.some(q=>!practice.training.answers[q.id]);
+      const wrongAnswers=questions.some(q=>practice.training.answers[q.id] && practice.training.answers[q.id]!==q.answer);
+      $('trainingPending').textContent=t(missingAnswers?'trainingQuestionsPending':wrongAnswers?'trainingAnswersPending':'trainingCheckPending');
       $('trainingSuccess').hidden=!completed;
       $('trainingQuestions').hidden=completed;
       $('trainingCheck').hidden=completed;
@@ -384,6 +441,7 @@
         feedback=t(missing?'trainingMissing':wrong?wrong.feedback:result.reason||step.feedback);
       }
       $('trainingFeedback').textContent=feedback;
+      renderWindows(practice);
     }
     $('trainingQuestions').addEventListener('change',event=>{
       const target=event.target.closest('[data-training-answer]'), practice=getPractice();

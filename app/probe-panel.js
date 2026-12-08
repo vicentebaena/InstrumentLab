@@ -3,13 +3,17 @@
 window.InstrumentLab.createProbePanel = ({ getProbes, onToggle, t }) => {
   const $ = id => document.getElementById(id);
   let channel = 1;
+  let opener = null;
   const frame = window.InstrumentLab.createInstrumentWindow({
     dialogId: 'probeDialog', handleId: 'probeWindowBar', closeId: 'probeClose',
     triggerSelector: '[data-probe]'
   });
   $('probePhoto').src = window.InstrumentLabImages.probeBody;
   for (const id of ['probeAttenuation', 'probeSwitch']) $(id).addEventListener('click', () => onToggle(channel));
-  $('probeDialog').addEventListener('close', () => document.querySelector(`[data-probe="${channel}"]`)?.focus());
+  $('probeDialog').addEventListener('close', () => {
+    const target = opener?.isConnected ? opener : document.querySelector(`[data-probe="${channel}"]`);
+    target?.focus({ preventScroll: true });
+  });
   function render() {
     const factor = getProbes()[channel] ?? 1;
     $('probeTitle').textContent = t('physicalProbe').replace('{channel}', channel);
@@ -21,5 +25,5 @@ window.InstrumentLab.createProbePanel = ({ getProbes, onToggle, t }) => {
     }
     $('probeDialog').setAttribute('data-channel', channel);
   }
-  return { render, open(value) { channel = value; render(); frame.open(); } };
+  return { render, open(value, trigger = null) { channel = value; opener = trigger; render(); frame.open(); } };
 };
